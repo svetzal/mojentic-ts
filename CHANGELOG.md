@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Raised the npm override for the dev-only transitive dependency `tar`
+  (via `audify` → `cmake-js`) from `>=7.5.16` to `>=8.0.0`, moving it
+  from 7.5.22 to 8.1.2 to remediate GHSA-25mm-r35j-6hgm and the related
+  node-tar symlink-containment advisories (GHSA-mhqm-9wj8-w7r4,
+  GHSA-jmj2-9c5q-vw73, GHSA-hqgx-p3r3-2cfg, GHSA-gvrf-jx37-rjv5,
+  GHSA-6wwr-g865-f46r, GHSA-4pf9-5fpx-xmr6 and others fixed in 8.0.0).
+  The latest `cmake-js` still declares `tar ^7.5.6`, so the override is
+  needed. `cmake-js` only uses `tar.extract()`, which tar 8 still provides.
+  The published package is unaffected.
 - Updated the dev-only transitive dependency `cross-spawn` (via `eslint`
   and `jest` → `execa`) from 7.0.6 to 7.1.2 to remediate
   GHSA-ghv9-86vm-4v8m (and GHSA-m6qr-m48x-3xhh). Lockfile only; the
