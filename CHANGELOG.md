@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Updated the dev-only transitive dependency `cross-spawn` (via `eslint`
+  and `jest` → `execa`) from 7.0.6 to 7.1.2 to remediate
+  GHSA-ghv9-86vm-4v8m (and GHSA-m6qr-m48x-3xhh). Lockfile only; the
+  published package is unaffected.
 - Updated the dev-only transitive dependency `follow-redirects` (via
   `audify` → `cmake-js` → `axios`) from 1.16.1 to 1.16.3 to remediate
   GHSA-mrwp-f3q8-3g9p. Lockfile only; the published package is unaffected.
