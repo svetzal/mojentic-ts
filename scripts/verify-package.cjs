@@ -41,6 +41,8 @@ async function verify(consumer) {
   install(installed('mojentic/dist/llm/recovery-transport.js').CompletionTransportGateway);
   installed('mojentic/dist/llm/monotonic-clock-gateway.js').MonotonicClockGateway.prototype.now =
     () => 0;
+  installed('mojentic/dist/llm/timeout-signal-gateway.js').TimeoutSignalGateway.prototype.after =
+    () => new AbortController().signal;
   await boundaryContract.verify(api);
   console.log(
     'PASS installed boundary contract:',
