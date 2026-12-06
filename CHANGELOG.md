@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The oMLX gateway now takes its request deadline from an internal
+  `TimeoutSignalGateway`. The installed-package check stubs that clock
+  boundary, so it passes again on Node.js 26. There, `AbortSignal.timeout()`
+  uses the public timers that the check forbids. Runtime behaviour is unchanged.
+
 ### Security
 
 - Raised the npm override for the dev-only transitive dependency `tar`

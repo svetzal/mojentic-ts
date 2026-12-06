@@ -1,5 +1,6 @@
 import { reasoningProfileError } from '../reasoning-profile';
 import { StreamTiming } from '../stream-timing';
+import { TimeoutSignalGateway } from '../timeout-signal-gateway';
 import { readContextWindow } from './model-context-transport';
 import { ModelContextWindow, parseOMLXContextWindow } from '../model-context';
 import { recoverStreamChunks, recoverStreamEvents } from '../streaming-recovery';
@@ -196,6 +197,7 @@ export class OMLXGateway implements LlmGateway {
   private readonly baseUrl: string;
   private readonly apiKey: string | undefined;
   private readonly timeout: number;
+  private readonly deadlines = new TimeoutSignalGateway();
 
   /**
    * @param host - Server address without `/v1`. Falls back to `OMLX_HOST`, then localhost:8000.
@@ -227,7 +229,7 @@ export class OMLXGateway implements LlmGateway {
       method,
       headers: this.headers(body !== undefined),
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: timeoutMs === undefined ? undefined : AbortSignal.timeout(timeoutMs),
+      signal: timeoutMs === undefined ? undefined : this.deadlines.after(timeoutMs),
     });
   }
 
