@@ -42,6 +42,14 @@ otherwise it uses the first model the server lists.
 npm run example:omlx
 ```
 
+#### `openai_responses_tools.ts`
+A tool call in two rounds on OpenAI's Responses API, with an ordinary call and with a stream. It
+prints the tokens of each request, and how many of them were reasoning. It needs `OPENAI_API_KEY`
+and uses tokens on your account. Give the model as an argument.
+```bash
+npm run example:openai-responses -- gpt-6.2-sol
+```
+
 #### `structured_output.ts`
 Generate structured JSON output using a schema.
 ```bash
