@@ -1,26 +1,15 @@
 # Usage Rules for Mojentic TypeScript
 
-## Coordinated 3.0.0 release authorization
+## 4.0.0 scope
 
-**Release authorized (Stacey, 2026-10-18).** All six ports passed their 3.0.0 readiness self-assessments and CI on `main`. Publish 3.0.0 now through `foundry release <port> --bump major`, following this file's normal release process. For this release, this lifts the coordinated release hold and any instruction in this section not to bump the version, tag or publish. The CHANGELOG `Unreleased` section becomes the 3.0.0 entry.
+The scope, the rules for every port and the release process for 4.0.0 are in
+[../RELEASE-4.0.0.md](../RELEASE-4.0.0.md). Elixir is the reference port: it lands
+first, and the other ports follow its behaviour where a contract is silent.
 
-Stacey authorized the coordinated 3.0.0 initiative on October 15, 2026.
-The binding scope and release conditions are in [../RELEASE-3.0.0.md](../RELEASE-3.0.0.md),
-including the October 12 recovery amendment. This supersedes the obsolete
-2.1.0 release authorization and the planned 2.2.0 deferrals.
-
-All six ports must meet the binding contracts, conformance evidence, changelog,
-quality gates and CI requirements before coordinated release. Keep package,
-lockfile and runtime versions unchanged during this correction task. Do not tag
-or publish until the coordinated release conditions and owner authorization
-permit it. Library readiness is self-validated through public APIs, a packed
-artifact and a fresh consumer install against the binding documents and fixtures. Dependents do
-not verify an unreleased library or another port's executable snapshot. Consumer
-migrations occur after publication in separately authorized work. Changed
-boundaries between running services still require paired executable contracts.
-
-Foundry owns Git finalization for this task. Leave changes in the task worktree;
-do not commit, push, merge, rebase, tag or modify refs.
+- [../OPENAI-RESPONSES.md](../OPENAI-RESPONSES.md) is binding. Report a gap or an
+  ambiguity. Do not decide a contract change here.
+- Run every gate in `.hone-gates.json` before you push.
+- Do not bump the version, tag or publish until all six ports are ready.
 
 Why this project exists and what problem does it solve: @CHARTER.md
 
