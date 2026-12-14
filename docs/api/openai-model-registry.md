@@ -1,5 +1,7 @@
 # API Reference - OpenAI Model Registry
 
+The registry is for Chat Completions (`new OpenAIGateway(key, url, { api: 'chat_completions' })`) and for `getModelContextWindow`. The default [Responses API](/openai) does not use it.
+
 The OpenAI Model Registry manages model-specific configurations, capabilities, and parameter requirements for OpenAI models. It provides a centralized way to determine what features each model supports and how to configure requests correctly.
 
 ## ModelType Enum
@@ -63,7 +65,7 @@ OpenAI models support different API endpoints. Understanding which endpoint(s) a
 
 ### Endpoint Categories
 
-**Chat API** (`/v1/chat/completions`) - Most models, default endpoint
+**Chat API** (`/v1/chat/completions`) - Most models
 - GPT-4, GPT-4o, GPT-4.1 series
 - o1, o3, o4-mini
 - gpt-5 base models
@@ -92,7 +94,7 @@ OpenAI models support different API endpoints. Understanding which endpoint(s) a
 
 ### Current Gateway Implementation
 
-The OpenAI gateway currently only calls the Chat API (`/v1/chat/completions`). The endpoint support flags are informational and help developers understand model capabilities. Future gateway versions may use these flags to route requests to appropriate endpoints.
+The endpoint support flags are informational. The gateway never uses them to select an API. It sends completions to `/v1/responses`, or to `/v1/chat/completions` when you select `api: 'chat_completions'`.
 
 ## Helper Functions
 
@@ -191,8 +193,7 @@ getModelCapabilities(modelName: string): ModelCapabilities
 
 **Behavior:**
 1. Direct lookup for registered models
-2. Pattern matching for unknown models (e.g., "o1" prefix)
-3. Defaults to chat model capabilities if no match
+2. Chat model capabilities, with a warning, for a model that is not registered. The registry does not guess from the name
 
 **Example:**
 ```typescript
@@ -219,10 +220,9 @@ const proCaps = registry.getModelCapabilities('gpt-5-pro');
 console.log(proCaps.supportsChatApi);        // false
 console.log(proCaps.supportsResponsesApi);   // true
 
-// Unknown model - pattern matching
+// Unregistered model - chat defaults, whatever the name
 const unknownCaps = registry.getModelCapabilities('o1-preview-123');
-// Matches 'o1' pattern -> reasoning model
-console.log(unknownCaps.modelType); // 'reasoning'
+console.log(unknownCaps.modelType); // 'chat'
 ```
 
 ### isReasoningModel
@@ -304,32 +304,6 @@ const caps = registry.getModelCapabilities('custom-llm-v1');
 console.log(caps.maxContextTokens); // 8192
 ```
 
-### registerPattern
-
-Register a pattern for inferring model types from unknown model names.
-
-```typescript
-registerPattern(pattern: string, modelType: ModelType): void
-```
-
-**Parameters:**
-- `pattern` - String pattern to match in model names
-- `modelType` - Model type to infer for matching models
-
-**Example:**
-```typescript
-import { getModelRegistry, ModelType } from 'mojentic';
-
-const registry = getModelRegistry();
-
-// Register pattern for custom model family
-registry.registerPattern('custom-reasoning', ModelType.REASONING);
-
-// Now unknown models matching pattern will be inferred
-const caps = registry.getModelCapabilities('custom-reasoning-v2');
-console.log(caps.modelType); // 'reasoning'
-```
-
 ## Model Categories
 
 ### Chat-Only Models
@@ -373,31 +347,9 @@ The gpt-5.4 and gpt-5.5 families are reasoning models with a 1.05M-token
 context window (400K for the mini and nano tiers), a 128K output limit, and
 image input support.
 
-## Pattern Matching
+## Unregistered models
 
-The registry uses pattern matching to infer capabilities for unknown models. When a model is not explicitly registered, the registry checks if the model name contains any registered patterns.
-
-### Default Patterns
-
-- **o1** - Reasoning models
-- **o3** - Reasoning models
-- **o4** - Reasoning models
-- **gpt-5.5** - Reasoning models
-- **gpt-5.4** - Reasoning models
-- **gpt-5.3** - Reasoning models
-- **gpt-5.2** - Reasoning models
-- **gpt-5.1** - Reasoning models
-- **gpt-5** - Reasoning models
-- **gpt-4.1** - Chat models
-- **gpt-4** - Chat models
-- **gpt-3.5** - Chat models
-- **chatgpt** - Chat models
-- **text-embedding** - Embedding models
-- **text-moderation** - Moderation models
-
-### Fallback Behavior
-
-If no pattern matches, the model defaults to chat model capabilities with standard features enabled.
+The registry compares the exact model name. For a model that is not registered, `getModelCapabilities` logs a warning and returns chat model capabilities. The Chat Completions request then has `max_tokens`. To change this for a model, register it with `registerModel`.
 
 ## Usage Examples
 
@@ -512,26 +464,8 @@ const caps = registry.getModelCapabilities('ft:gpt-4o:company:model-id:suffix');
 console.log(caps.supportsTools); // true
 ```
 
-### Pattern-Based Model Family
-
-```typescript
-import { getModelRegistry, ModelType } from 'mojentic';
-
-const registry = getModelRegistry();
-
-// Register pattern for entire model family
-registry.registerPattern('mycompany-reasoning', ModelType.REASONING);
-
-// All matching models will be inferred as reasoning models
-const caps1 = registry.getModelCapabilities('mycompany-reasoning-v1');
-const caps2 = registry.getModelCapabilities('mycompany-reasoning-large');
-
-console.log(caps1.modelType); // 'reasoning'
-console.log(caps2.modelType); // 'reasoning'
-```
-
 ## See Also
 
-- [OpenAI Gateway](/api/openai-gateway)
+- [OpenAI guide](/openai)
 - [Broker API](/api/broker)
 - [Core API](/api/core)

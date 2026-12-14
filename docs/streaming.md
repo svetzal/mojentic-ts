@@ -22,7 +22,7 @@ for timing even on paths that discard thinking from public output; this adds
 no reasoning controls or reasoning delivery API. Tool arguments count before
 the completed call. Event streams still reject tool requests and never execute
 them; a name-only tool request can therefore fail before any token is observed.
-OpenAI and oMLX legacy `function_call.arguments` fragments count too; empty
+OpenAI Chat Completions and oMLX legacy `function_call.arguments` fragments count too; empty
 arguments do not count. With recovery enabled, timing observes received frames
 before awaiting the response `onWire` callback. A delayed, rejected or cancelled
 capture retains the original token time, while public delivery still waits for
@@ -99,12 +99,14 @@ Set `responseFormat` on the `CompletionConfig` to request a response format in a
 streaming request. The gateways send the same field that they send for a
 non-streaming request.
 
-| `responseFormat` | OpenAI `response_format` | Ollama `format` |
+| `responseFormat` | OpenAI Chat Completions `response_format` | Ollama `format` |
 | ---------------- | ------------------------ | --------------- |
 | not set | not sent | not sent |
 | `{ type: 'text' }` | `{ type: 'text' }` | not sent |
 | `{ type: 'json_object' }` | `{ type: 'json_object' }` | `"json"` |
 | `{ type: 'json_object', schema }` | `{ type: 'json_schema', json_schema: { name: 'response', schema } }` | the schema |
+
+OpenAI's Responses API receives the same information in `text.format`. See [OpenAI](openai.md).
 
 ```typescript
 const schema = {
@@ -146,7 +148,7 @@ that the provider did not report is `null`.
 ```typescript
 import { LlmBroker, Message, OpenAIGateway } from 'mojentic';
 
-const broker = new LlmBroker('gpt-4o', new OpenAIGateway());
+const broker = new LlmBroker('gpt-6.2-sol', new OpenAIGateway());
 let text = '';
 
 for await (const event of broker.generateStreamEvents([Message.user('Summarize the report.')])) {
@@ -166,7 +168,10 @@ for await (const event of broker.generateStreamEvents([Message.user('Summarize t
 
 ### Completion rules
 
-- OpenAI-compatible providers: success needs a `finish_reason` of `stop` and
+- OpenAI Responses: success needs a `response.completed` event without a refusal
+  or a function call. The API sends no `[DONE]` marker. A refused or cut-off
+  response gives an `incomplete_completion` error, also in `generateStream`.
+- OpenAI Chat Completions and compatible providers: success needs a `finish_reason` of `stop` and
   the `data: [DONE]` marker. `[DONE]` with a different finish reason gives an
   `incomplete_completion` error.
 - Ollama: success needs a final frame with `done: true` and a `done_reason` of

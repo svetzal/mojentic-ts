@@ -142,6 +142,7 @@ Captures:
 - Messages sent
 - Temperature setting
 - Available tools
+- Request metadata. With an OpenAI gateway, `metadata.api` is `responses` or `chat_completions`
 - Correlation ID
 - Timestamp
 
@@ -166,7 +167,8 @@ Captures:
 The response event also keeps four fields that the provider reports. The
 broker fills them for ordinary and structured responses, and for
 `generateStreamEvents`, where `metadata` is the provider metadata map from the
-terminal event. The legacy `generateStream` API does not fill them.
+terminal event. The legacy `generateStream` API does not fill them. With an
+OpenAI gateway, `metadata.api` names the API on every response event.
 
 | Field | Source | When the provider does not report it |
 | ----- | ------ | ------------------------------------ |

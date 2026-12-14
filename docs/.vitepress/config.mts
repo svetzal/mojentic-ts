@@ -45,6 +45,7 @@ export default defineConfig({
         text: 'Core Concepts',
         items: [
           { text: 'LLM Broker', link: '/broker' },
+          { text: 'OpenAI', link: '/openai' },
           { text: 'Reasoning Effort', link: '/reasoning-effort' },
           { text: 'Tool Usage', link: '/tool-usage' },
           { text: 'Agent Delegation', link: '/agent-delegation' },

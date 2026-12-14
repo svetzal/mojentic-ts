@@ -97,8 +97,9 @@ const session = new ChatSession(broker);
 
 Set `temperature` in the session configuration, for example
 `new ChatSession(broker, { temperature: 0 })`. Both `send` and `sendStream`
-preserve this value through tool follow-ups and recovery resends. Omitting it
-keeps the session default of `1.0`.
+preserve this value through tool follow-ups and recovery resends. When you omit
+it, the session sends no temperature, and the provider uses its own default.
+Some reasoning models, such as `gpt-6.2-sol`, reject a temperature.
 
 ### 3. Send Messages
 
@@ -141,6 +142,25 @@ const session = new ChatSession(broker, {
 const response = await session.send("What day of the week is July 4th, 2025?");
 console.log(response);
 ```
+
+## OpenAI reasoning across turns
+
+By default, a session keeps the text of each answer only. With OpenAI's Responses API, the model's reasoning is then gone at the next user turn. To keep it, set `retainReasoning`:
+
+```typescript
+import { ChatSession, LlmBroker, OpenAIGateway } from 'mojentic';
+
+const broker = new LlmBroker('gpt-6.2-sol', new OpenAIGateway());
+const session = new ChatSession(broker, { retainReasoning: true });
+```
+
+The session then keeps each whole turn: the encrypted reasoning, the tool calls and the tool results. The next requests are longer and use more input tokens.
+
+Reasoning is tied to everything before it. The session removes its oldest messages when the history is larger than `maxContext`. OpenAI then discards the reasoning that follows the removed message, and the answer is still successful. A changed system prompt or model has the same effect. If the reasoning is important, set a `maxContext` that is large enough for the conversation.
+
+The size that the session compares with `maxContext` includes message text and tool calls. It does not include encrypted reasoning, because a local tokenizer cannot count it.
+
+Inside one turn, the broker always returns the reasoning to the model, whatever this setting is. With Chat Completions, `retainReasoning` fails before the request. On Ollama and oMLX, the setting keeps the model's `thinking`. See [OpenAI](openai.md#reasoning-between-requests).
 
 ## Streaming Responses
 
@@ -199,6 +219,6 @@ try {
 Completed tool history survives a later completion failure; incomplete assistant
 text does not. Streaming sizes tool history only after successful consumption,
 so a failed stream has not yet recalculated those token counts. Supported history
-is preserved; native reasoning-history input is unavailable. See the
+is preserved. See the
 [recovery migration guide](./completion-recovery.md#session-streaming-migration)
 for cancellation ownership, progress counters and context behavior.

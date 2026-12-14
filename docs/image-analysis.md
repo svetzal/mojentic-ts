@@ -263,8 +263,8 @@ Large images consume significant memory when base64-encoded. Consider:
 `OllamaGateway` accepts the items that `imageContent` makes. It sends the base64 part of each
 data URI in the `images` field.
 
-`OpenAIGateway` and `OMLXGateway` send each image item as an `image_url` content part. Their
-message adapter uses the value of `image_url.url` as follows:
+`OpenAIGateway` sends each image item as an `input_image` content part. `OMLXGateway`, and
+`OpenAIGateway` with Chat Completions, send it as an `image_url` content part. These gateways use the value of `image_url.url` as follows:
 
 - A data URI goes to the model without changes. `imageContent` makes this type of value.
 - An `http` or `https` URL goes to the model without changes.

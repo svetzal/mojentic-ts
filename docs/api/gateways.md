@@ -115,7 +115,7 @@ completion requests. First-token timing and request fidelity are separate work.
 | Gateway | Provider | Constructor |
 | ------- | -------- | ----------- |
 | `OllamaGateway` | [Ollama](https://ollama.com/) | `new OllamaGateway(baseUrl?)` |
-| `OpenAIGateway` | [OpenAI](https://platform.openai.com/) | `new OpenAIGateway(apiKey?, baseUrl?)` |
+| `OpenAIGateway` | [OpenAI](https://platform.openai.com/) | `new OpenAIGateway(apiKey?, baseUrl?, { api }?)` |
 | `OMLXGateway` | [oMLX](https://github.com/jundot/omlx) | `new OMLXGateway(host?, apiKey?, timeout?)` |
 
 This package has no gateway for other providers. To add a provider, write a class that
@@ -304,13 +304,16 @@ The gateway sets `type` to `function` and drops Ollama fields such as `index`.
 
 ## OpenAIGateway
 
-Gateway for the [OpenAI](https://platform.openai.com/) chat completions API.
+Gateway for [OpenAI](https://platform.openai.com/). Completions use the Responses API unless you
+select Chat Completions. The [OpenAI guide](/openai) says when to select each API, and what each one
+receives and returns.
 
 ### Configuration
 
 ```typescript
 class OpenAIGateway implements LlmGateway {
-  constructor(apiKey?: string, baseUrl?: string);
+  constructor(apiKey?: string, baseUrl?: string, options?: { api?: 'responses' | 'chat_completions' });
+  readonly completionApi: 'responses' | 'chat_completions';
 }
 ```
 
@@ -321,34 +324,36 @@ class OpenAIGateway implements LlmGateway {
 
 - The gateway uses the constructor value first, then the environment variable, then the
   default.
-- The base URL includes `/v1`. The gateway adds the path, for example `/chat/completions`.
+- `options.api` is `'responses'` by default. For an OpenAI-compatible server that has only Chat
+  Completions, set `'chat_completions'`. Another value throws a `ValidationError`.
+- The base URL includes `/v1`. The gateway adds the path, for example `/responses`.
 - The gateway sends `Authorization: Bearer <key>` with each request.
 
 ```typescript
 import { LlmBroker, Message, OpenAIGateway } from 'mojentic';
 
 const gateway = new OpenAIGateway(); // OPENAI_API_KEY, OPENAI_API_ENDPOINT
-const broker = new LlmBroker('gpt-4o', gateway);
+const broker = new LlmBroker('gpt-6.2-sol', gateway);
 const result = await broker.generate([Message.user('Hello')]);
 ```
 
 Do not use `OpenAIGateway` for oMLX. Use `OMLXGateway`.
 
+The next five sections describe Chat Completions, from "Model registry" to "Chat Completions
+streaming". For the Responses API, refer to the [OpenAI guide](/openai).
+
 ### Model registry
 
-The gateway finds the capabilities of the model in the
+With `api: 'chat_completions'`, the gateway finds the capabilities of the model in the
 [OpenAI model registry](./openai-model-registry.md). It changes the request to agree with them.
 When it changes a value, it logs a warning with `console.warn`.
 
-- For a reasoning model, the gateway sends `max_completion_tokens`, not `max_tokens`.
+- For a registered reasoning model, the gateway sends `max_completion_tokens`, not `max_tokens`.
 - If the model does not accept a temperature, the gateway removes it. If the model accepts only
   some temperatures, the gateway sends `1.0` in place of a value that the model does not accept.
-- The gateway sends Low/Medium/High `reasoning_effort` only for reasoning models;
-  other models warn and omit those levels. Disabled/Enabled/XHigh return an explicit
-  configuration error before registry adaptation or HTTP dispatch.
 - If the model does not support tools, the gateway removes the tools.
-- If the registry does not know the model, it finds the capabilities from the model name. If
-  no name pattern agrees, it uses the capabilities of a chat model.
+- If the registry does not have the exact model name, the gateway uses the capabilities of a chat
+  model. It does not guess from the name.
 
 ### Request body
 
@@ -356,7 +361,7 @@ When it changes a value, it logs a warning with `console.warn`.
 | ------------------ | ------------ |
 | `temperature` | `temperature`, only when set; changed by the model registry |
 | `maxTokens` | `max_tokens` or `max_completion_tokens`, only when set; omitted otherwise |
-| `reasoningEffort` | `reasoning_effort` for low/medium/high on reasoning models; disabled/enabled/xhigh fail before HTTP |
+| `reasoningEffort` | `reasoning_effort` for every model: `none` for disabled, and the same name for low/medium/high/xhigh. Enabled fails before HTTP |
 | `responseFormat` | `response_format`. With a schema, `{ type: 'json_schema', json_schema: { name: 'response', schema } }` |
 | `topP` | `top_p`, only when set; explicit zero preserved |
 | `frequencyPenalty` | `frequency_penalty`, only when set; explicit zero preserved |
@@ -395,13 +400,13 @@ The OpenAI message adapter changes each message as follows:
 - For a message with an unknown role, the adapter writes an error to the console. It does not
   send that message.
 
-### Response
+### Chat Completions response
 
 - `usage` holds the token counts that OpenAI reported.
 - `metadata` holds the response `id`, `created` and, when present, `system_fingerprint`.
 - `thinking` is always `undefined`.
 
-### Streaming
+### Chat Completions streaming
 
 `generateStream` yields each content delta as one chunk. The gateway collects the tool call
 deltas. It yields the full tool calls in one chunk, with `done: true` and the finish reason
@@ -423,8 +428,8 @@ one `Err` item and sends no request.
 
 ### Errors
 
-- An HTTP error status gives a `GatewayError`. `statusCode` holds the status. The message holds
-  the response body.
+- An HTTP error status gives a `GatewayError`. `statusCode` holds the status. With Chat
+  Completions, the message holds the response body. With Responses, `body` holds it.
 - A connection failure gives a `GatewayError` with no `statusCode`.
 
 ## OMLXGateway
@@ -480,15 +485,15 @@ const result = await broker.generate([Message.user('Hello')]);
 | `maxTokens` | `max_tokens`, only when set; omitted otherwise. Never `max_completion_tokens` |
 | `topP`, `topK` | `top_p`, `top_k`, when set |
 | `reasoningEffort` | `enable_thinking: false/true` for disabled/enabled; `reasoning_effort` for named levels |
-| `responseFormat` | `response_format`, as the OpenAI gateway sends it |
+| `responseFormat` | `response_format`, as the OpenAI gateway sends it for Chat Completions |
 | `numCtx` | Not sent. oMLX sets the context length for each model |
 
 Tools go in `tools`, in the OpenAI format.
 
 ### Messages
 
-`OMLXGateway` uses the OpenAI message adapter. It changes messages as `OpenAIGateway` does.
-Refer to [OpenAIGateway Messages](#messages-1).
+`OMLXGateway` uses the OpenAI message adapter. It changes messages as `OpenAIGateway` does for Chat
+Completions. Refer to [OpenAIGateway Messages](#messages-1).
 
 ### Thinking
 
@@ -538,11 +543,11 @@ oMLX reports more fields, for example `model_load_duration`, `time_to_first_toke
 ### Streaming
 
 The gateway supports `generateStreamEvents` (and `LlmBroker.generateStreamEvents`). The rules
-are the same as for the OpenAI gateway. The request asks oMLX to report usage.
+are the same as for OpenAI Chat Completions. The request asks oMLX to report usage.
 `reasoning_content` deltas make no events. The `metadata` of the completion evidence holds the
 `usage` object that oMLX reported.
 
-`generateStream` operates as it does for the OpenAI gateway. It does not send
+`generateStream` operates as it does for OpenAI Chat Completions. It does not send
 `reasoning_content`. oMLX sends each tool call in one delta, and the gateway yields it as one
 chunk.
 
@@ -696,17 +701,16 @@ limit to the provider; use broker configuration when an explicit cap is needed.
 Sampling defaults, reasoning adaptation and recovery decisions are unchanged by
 this output-limit correction.
 
-### Current 3.0 assessment limitations
+### Reasoning and sampling controls
 
-The coordinated 3.0 work remains unreleased. Current `reasoningEffort` accepts
+`reasoningEffort` accepts
 all six controls: `'disabled'`, `'enabled'`,
 `'low'`, `'medium'`, `'high'` and `'xhigh'`. Ollama sends boolean `think` only
 for disabled/enabled and exact strings for named levels. oMLX sends top-level
 `enable_thinking` only for disabled/enabled and `reasoning_effort` only for named
-levels. Omission sends neither control. OpenAI rejects disabled/enabled/xhigh
-with `ValidationError` before HTTP on all models, including recovery paths;
-Low/Medium/High retain existing registry adaptation (sent on reasoning models,
-warned and dropped otherwise). Legacy streams yield an error result; event
+levels. Omission sends neither control. OpenAI sends `none` for disabled and the
+exact string for named levels, on every model. It rejects enabled with
+`ValidationError` before HTTP, including recovery paths. Legacy streams yield an error result; event
 streams emit `request_failed` with the configuration error in `detail`.
 Caller-selected `CompletionConfig.reasoningProfile` validates supported efforts before
 HTTP; see [explicit model profiles](../reasoning-effort.md#explicit-model-profiles).
@@ -716,8 +720,9 @@ enters requests. Opt in with `retainReasoning: true` to retain completed native
 tool-turn reasoning. Selected profiles without history support reject it before
 HTTP. Supplied assistant `thinking` serializes as Ollama `thinking` or oMLX
 `reasoning_content`; oMLX also requests `chat_template_kwargs.preserve_thinking`
-when retention is enabled. OpenAI rejects enabled retention and excludes the
-history extension. See [native history migration](../reasoning-effort.md#native-history-and-migration).
+when retention is enabled. On OpenAI, the Responses API keeps reasoning in
+[native items](/openai#reasoning-between-requests), and Chat Completions rejects
+enabled retention. OpenAI rejects supplied assistant `thinking`. See [native history migration](../reasoning-effort.md#native-history-and-migration).
 
 All maintained gateways omit unset `CompletionConfig.temperature`, including
 structured output, streaming and admitted recovery resends. Ollama also omits
@@ -726,10 +731,9 @@ settings apply. Set `{ temperature: 1 }` to retain the former OpenAI/oMLX reques
 value, or `{ temperature: 1, numCtx: 32768, maxTokens: 16384 }` to explicitly
 choose sampling, Ollama context and an output cap. A different model/server
 configuration may otherwise change sampling, reduce context or allow longer
-output. `ChatSession` keeps its separately configured default of 1. Explicit
-zero is preserved where supported, with existing OpenAI registry adaptation for
-caller-set temperatures. Broker tracer/reporting defaults do not supply outbound
+output. `ChatSession` also omits an unset temperature. Explicit zero is
+preserved. On OpenAI Chat Completions, the registry can adapt a temperature that
+you set. Broker tracer/reporting defaults do not supply outbound
 parameters. OpenAI forwards configured `topP`, `frequencyPenalty` and
 `presencePenalty` under their provider field names, preserving zero and omitting
-unset values. Other request-shape and native reasoning gaps remain tracked in
-the conformance document.
+unset values.

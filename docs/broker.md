@@ -261,7 +261,7 @@ const fastConfig: CompletionConfig = {
 
 Ollama sends `think: false` for `disabled`, `think: true` for `enabled`, and the exact string for `low`, `medium`, `high` or `xhigh`. oMLX sends top-level `enable_thinking: false/true` for `disabled`/`enabled` and top-level `reasoning_effort` with the exact string for named levels. The oMLX fields are mutually exclusive. Omission sends no reasoning control and preserves provider defaults on both gateways.
 
-OpenAI sends `reasoning_effort` for `low`, `medium` or `high` on reasoning models and warns and drops these levels on other models. Under the 3.0.0 rule, `disabled`, `enabled` and `xhigh` fail with `ValidationError` before HTTP dispatch on every model, including recovery-enabled requests. These mappings apply to ordinary, structured and streaming requests. See [Reasoning Effort](reasoning-effort.md) for full details.
+OpenAI sends `none` for `disabled`, and the exact string for `low`, `medium`, `high` or `xhigh`, on every model. A model can reject a level that it does not support. `enabled` fails with `ValidationError` before HTTP dispatch, including recovery-enabled requests. These mappings apply to ordinary, structured and streaming requests. See [Reasoning Effort](reasoning-effort.md) for full details.
 
 ## Best Practices
 
@@ -404,7 +404,12 @@ gateway reported: `usage`, `providerModel`, `finishReason`, and `metadata`. The
 event `model` field stays the configured model. A field that the provider did
 not report is `null`. The broker does not estimate usage.
 
-The legacy `generateStream` API keeps its current trace, without this evidence.
+With an OpenAI gateway, the call and response events also name the API in
+`metadata.api`: `responses` or `chat_completions`. Traces never contain native
+items.
+
+The legacy `generateStream` API keeps its current trace, without the provider
+evidence.
 `generateStreamEvents` records it when its stream reaches the terminal event.
 
 Ollama reports usage from `prompt_eval_count` and `eval_count`. Its

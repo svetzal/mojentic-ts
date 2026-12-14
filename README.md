@@ -18,7 +18,7 @@ A modern LLM integration framework for TypeScript with full feature parity acros
 - **🔍 Tracer System**: Complete observability for debugging and monitoring
 - **🔒 Type-Safe**: Full TypeScript support with comprehensive type definitions
 - **🎯 Result Type Pattern**: Rust-inspired error handling for robust code
-- **📦 24 Examples**: Comprehensive examples demonstrating all features
+- **📦 Examples**: Comprehensive examples demonstrating all features
 
 ## 📦 Installation
 
@@ -37,6 +37,11 @@ To use Mojentic with local models, you need Ollama installed and running:
 1. Install Ollama from [ollama.ai](https://ollama.ai)
 2. Pull a model: `ollama pull qwen3:32b`
 3. Verify it's running: `ollama list`
+
+To use OpenAI, set `OPENAI_API_KEY` and create a `new OpenAIGateway()`. It uses the
+Responses API. For an OpenAI-compatible server that has only Chat Completions, use
+`new OpenAIGateway(key, url, { api: 'chat_completions' })`. See the
+[OpenAI guide](docs/openai.md).
 
 ## 🎯 Quick Start
 
@@ -183,8 +188,9 @@ See [Tracer Documentation](docs/tracer.md) for comprehensive usage guide.
 
 Native tool-turn reasoning history is opt-in on Ollama and oMLX with
 `{ retainReasoning: true }`. Assistant `thinking` stays separate from visible
-content and tool results; selected profiles validate history capability. OpenAI
-rejects enabled retention before dispatch. See the [reasoning history migration
+content and tool results; selected profiles validate history capability. OpenAI's
+Responses API keeps encrypted reasoning in `nativeItems`; see the
+[OpenAI guide](docs/openai.md). See the [reasoning history migration
 guide](docs/reasoning-effort.md#native-history-and-migration).
 
 ## 🏗️ Architecture
@@ -375,8 +381,7 @@ the provider/model on all maintained completion routes, including structured
 output, streaming and recovery. OpenAI and oMLX never send `numCtx`. To keep the
 former OpenAI/oMLX sampling value, pass `{ temperature: 1 }`; add `numCtx: 32768`
 for an explicit Ollama context size. Explicit zero is preserved where the model
-supports it; existing OpenAI model adaptation still applies to caller-set values.
-`ChatSession` keeps its own configured temperature default of 1.
+supports it. `ChatSession` also sends no temperature unless you set one.
 
 ## 🧪 Examples
 

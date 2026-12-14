@@ -40,7 +40,9 @@ const broker = new LlmBroker('qwen3:32b', gateway, {
 async generate(
   messages: LlmMessage[],
   tools?: LlmTool[],
-  config?: CompletionConfig
+  config?: CompletionConfig,
+  correlationId?: string,
+  onAssistantMessage?: AssistantMessageObserver
 ): Promise<Result<string, Error>>
 ```
 
@@ -50,6 +52,9 @@ Generate a text response from the LLM.
 - `messages`: Conversation history
 - `tools`: Optional tools the LLM can call
 - `config`: Optional configuration overrides
+- `correlationId`: Optional id for the tracer events. The default is a new UUID.
+- `onAssistantMessage`: Optional function that receives the final assistant message, with its
+  native items. See [OpenAI](/openai#reasoning-between-requests).
 
 **Returns:**
 - `Result<string, Error>`: Ok with generated text or Err with error
@@ -168,7 +173,8 @@ async *generateStream(
   messages: LlmMessage[],
   config?: CompletionConfig,
   tools?: LlmTool[],
-  correlationId?: string
+  correlationId?: string,
+  onAssistantMessage?: AssistantMessageObserver
 ): AsyncGenerator<Result<string, Error>>
 ```
 
@@ -180,6 +186,8 @@ streams the next response.
 - `config`: Optional configuration overrides
 - `tools`: Optional tools the LLM can call
 - `correlationId`: Optional id for the tracer events. The default is a new UUID.
+- `onAssistantMessage`: Optional function that receives the final assistant message, with its
+  native items.
 
 **Yields:**
 - `Result<string, Error>`: Ok with the text of one chunk, or Err with an error

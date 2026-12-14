@@ -220,6 +220,7 @@ interface ToolDescriptor {
     name: string;
     description: string;
     parameters: Record<string, any>;
+    strict?: boolean;
   };
 }
 ```
@@ -231,6 +232,8 @@ JSON schema describing a tool.
 - `function.name`: Unique tool identifier
 - `function.description`: What the tool does
 - `function.parameters`: JSON Schema for arguments
+- `function.strict`: Optional. `true` asks the OpenAI Responses API to enforce the schema. The
+  default is `false`. Other APIs do not receive it
 
 **Example:**
 ```typescript

@@ -257,6 +257,7 @@ interface LlmMessage {
   role: MessageRole;
   content: string | ContentItem[];
   thinking?: string;
+  nativeItems?: NativeItems;
   name?: string;
   tool_calls?: ToolCall[];
   tool_call_id?: string;
@@ -268,6 +269,7 @@ Message in a conversation.
 **Properties:**
 - `role`: Who sent the message
 - `content`: Visible message text or content items
+- `nativeItems`: The provider's own items for an assistant message: `{ api, model, items }`. The gateway that wrote them sends them in place of `content` and `tool_calls`. Remove them when you edit the message
 - `thinking`: Optional native assistant reasoning, separate from visible content
 - `name`: Optional name/identifier
 - `tool_calls`: Optional tool calls (for assistant messages)
@@ -395,8 +397,8 @@ interface CompletionConfig {
 Configuration for LLM generation.
 
 **Properties:**
-- `temperature`: Optional randomness (0.0-2.0). Omit to use provider/model settings; no gateway default is sent. Explicit values retain OpenAI model registry adaptation.
-- `maxTokens`: Optional output token limit. Omit to use provider/model limits; no library default is sent. Ollama receives `options.num_predict`, OpenAI chat and oMLX receive `max_tokens`, and OpenAI reasoning receives `max_completion_tokens`.
+- `temperature`: Optional randomness (0.0-2.0). Omit to use provider/model settings; no gateway default is sent. On OpenAI Chat Completions, the model registry can change an explicit value.
+- `maxTokens`: Optional output token limit. Omit to use provider/model limits; no library default is sent. Ollama receives `options.num_predict`, OpenAI Responses receives `max_output_tokens`, and oMLX receives `max_tokens`. OpenAI Chat Completions receives `max_tokens`, or `max_completion_tokens` for a registered reasoning model.
 - `topP`: Nucleus sampling threshold (0.0-1.0)
 - `topK`: Top-K sampling parameter (limits token selection to top K choices)
 - `numCtx`: Optional Ollama context size in tokens. Omit to use model/server settings. OpenAI and oMLX do not send this field.
@@ -405,10 +407,10 @@ Configuration for LLM generation.
 - `stop`: Array of strings that will stop generation
 - `stream`: Whether to stream responses
 - `responseFormat`: Structured output configuration for JSON responses
-- `retainReasoning`: Opt in to completed native tool-turn history on Ollama/oMLX; defaults off. Selected profiles validate history support. OpenAI rejects true before HTTP. See [migration](../reasoning-effort.md#native-history-and-migration).
-- `reasoningEffort`: Native reasoning control: disabled/enabled or low/medium/high/xhigh. Omission preserves provider defaults. See [provider mappings](../reasoning-effort.md); OpenAI rejects disabled/enabled/xhigh before HTTP in 3.0.0, including recovery.
+- `retainReasoning`: Opt in to completed native tool-turn history on Ollama/oMLX; defaults off. Selected profiles validate history support. OpenAI's Responses API accepts it, and [always returns its reasoning inside a tool loop](../openai.md#reasoning-between-requests). Chat Completions rejects true before HTTP. See [migration](../reasoning-effort.md#native-history-and-migration).
+- `reasoningEffort`: Native reasoning control: disabled/enabled or low/medium/high/xhigh. Omission preserves provider defaults. See [provider mappings](../reasoning-effort.md).
   - Ollama: Sends `think: false` for `disabled`, `think: true` for `enabled`, and the exact string for `low`, `medium`, `high` or `xhigh`. Omission sends no `think` field.
-  - OpenAI: Sends `reasoning_effort` for `low`, `medium` or `high` on reasoning models; warns and drops these levels on other models. Rejects `disabled`, `enabled` and `xhigh` before HTTP, including recovery.
+  - OpenAI: Sends `none` for `disabled`, and the exact string for `low`, `medium`, `high` or `xhigh`, on every model. The field is `reasoning.effort` on Responses and `reasoning_effort` on Chat Completions. Rejects `enabled` before HTTP, including recovery.
   - oMLX: Sends top-level `enable_thinking: false` for `disabled` and `enable_thinking: true` for `enabled`; named levels use top-level `reasoning_effort` with the exact string. These fields are mutually exclusive; omission sends neither and preserves provider defaults.
 
 ## Gateway Types
@@ -417,12 +419,13 @@ Configuration for LLM generation.
 
 ```typescript
 interface GatewayResponse {
-  content: string;
+  content: string | null;
   toolCalls?: ToolCall[];
   finishReason?: FinishReason;
   usage?: CompletionUsage;
   model?: string;
   thinking?: string;
+  nativeItems?: NativeItems;
   metadata?: Record<string, unknown>;
 }
 ```
@@ -430,14 +433,15 @@ interface GatewayResponse {
 Response from LLM gateway.
 
 **Properties:**
-- `content`: Generated text
+- `content`: Generated text, or `null` when the provider returned no message
 - `toolCalls`: Tool calls requested by LLM
-- `finishReason`: Why generation stopped (`stop`, `length`, `tool_calls`, `content_filter`, or
+- `finishReason`: Why generation stopped (`stop`, `length`, `tool_calls`, `content_filter`, `refusal`, or
   a different value from the provider)
 - `usage`: Token counts that the provider reported (`promptTokens`, `completionTokens`,
   `totalTokens`). The gateway never estimates them.
 - `model`: Model name that the provider reported. It is not always the requested model.
 - `thinking`: Model's reasoning trace (Ollama and oMLX only)
+- `nativeItems`: The provider's own output items (OpenAI Responses only). Copy them to the assistant message that you keep. See [Reasoning between requests](../openai.md#reasoning-between-requests)
 - `metadata`: Other fields that the provider reported, for example response ids or timings
 
 ### StreamChunk
@@ -446,6 +450,7 @@ Response from LLM gateway.
 interface StreamChunk {
   content?: string;
   toolCalls?: ToolCall[];
+  nativeItems?: NativeItems;
   finishReason?: FinishReason;
   done: boolean;
 }
@@ -456,6 +461,7 @@ Chunk in a streaming response from `LlmGateway.generateStream`.
 **Properties:**
 - `content`: Text in this chunk. Some chunks have no text.
 - `toolCalls`: Tool calls (only in the last chunk)
+- `nativeItems`: The provider's own output items (only in the last chunk)
 - `finishReason`: Why generation stopped (only in the last chunk)
 - `done`: True for the last chunk
 

@@ -7,8 +7,75 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking changes and migration
+
+1. **`OpenAIGateway` uses the OpenAI Responses API** (`/responses`). OpenAI's newer
+   reasoning models accept function tools only there. **If your base URL or
+   `OPENAI_API_ENDPOINT` points to another OpenAI-compatible server, add
+   `{ api: 'chat_completions' }` as the third constructor argument.** That API gets
+   the same requests as in 3.x, except for the reasoning changes below. The base URL
+   and the model name never select the API. For OpenAI itself, on the Responses API:
+   - `temperature`, `topP`, the penalties and `maxTokens` (as `max_output_tokens`)
+     are sent for every model. Some models reject `temperature`, and the HTTP 400 is
+     the error. Remove the setting for those models.
+   - Each request sets `store: false`.
+   - A truncated or refused completion is an error. `generate`, `generateObject` and
+     `generateStream` give a `StreamEventError` with the reason
+     `incomplete_completion`. 3.x gave the partial text.
+   - The message of an HTTP error does not contain the response body. Read
+     `GatewayError.body`.
+   - `metadata` has the Responses fields. `metadata.created` and
+     `metadata.system_fingerprint` are absent.
+   - `recoveryCapabilities` has the entries of the Responses API.
+2. **Reasoning effort is sent as you set it, on both OpenAI APIs.** `'disabled'` sends
+   `none`, and `'xhigh'` sends `xhigh`. Both failed before. `'low'`, `'medium'` and
+   `'high'` are sent for every model. 3.x dropped them with a warning for a model that
+   it did not know as a reasoning model. Remove the setting for a model that does not
+   support it. `'enabled'` still fails before the request. A `reasoningProfile`, or a
+   message with `thinking`, now also fails before the request.
+3. **The OpenAI model registry does not guess from a model's name.** `registerPattern`
+   is removed. Use `registerModel` with the exact name. On Chat Completions, an
+   unregistered model gets `max_tokens`, also when its name contains `o1`, `o3`, `o4`
+   or `gpt-5`.
+4. **`GatewayResponse.content` can be `null`**, when a response has no message.
+   Change `response.content` to `response.content ?? ''` where you need a string.
+5. **`ChatSession` and `IterativeProblemSolver` send no temperature unless you set
+   one**, for every provider. 3.x sent `1.0`. Pass `temperature: 1` to keep the former
+   value. OpenAI's newer reasoning models reject the field.
+
+### Added
+
+- The `api` option of `OpenAIGateway`, and `completionApi` on `LlmGateway`.
+- `nativeItems` on `LlmMessage`, `GatewayResponse` and `StreamChunk`: the provider's own
+  record of an assistant turn, with its encrypted reasoning. The broker always sends it
+  back inside a tool loop, because without it the model loses its reasoning and the API
+  does not report that. If you edit an assistant message, remove its `nativeItems`.
+- `retainReasoning` on `ChatSession`. The session then keeps the whole turn, with its
+  tool calls and results, for later user turns.
+- `onAssistantMessage`, the last parameter of `LlmBroker.generate` and
+  `generateStream`. It receives the final assistant message with its native items.
+- `strict` on `FunctionDescriptor`, for the Responses API. The default is `false`.
+- Response metadata reports reasoning that the API did not use, under
+  `input_transformations`, and the gateway logs a warning.
+- Trace events for LLM calls and responses record the OpenAI API under `metadata.api`.
+  `LLMCallTracerEvent` has a new `metadata` field.
+- Recovery capabilities for `/v1/responses`.
+- An [OpenAI guide](docs/openai.md), and the live example
+  `examples/openai_responses_tools.ts`.
+
+### Changed
+
+- The context size of a `ChatSession` includes the names and arguments of the tool
+  calls that it keeps.
+
 ### Fixed
 
+- `ChatSession` no longer starts a trimmed history with a tool result whose call was
+  removed. Providers reject such a history.
+- The broker no longer adds tool calls to the caller's history when it has no tools to
+  run them.
+- With recovery enabled, a successful response that contains `"error": null` is no
+  longer reported as a provider error.
 - The oMLX gateway now takes its request deadline from an internal
   `TimeoutSignalGateway`. The installed-package check stubs that clock
   boundary, so it passes again on Node.js 26. There, `AbortSignal.timeout()`

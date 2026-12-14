@@ -1,6 +1,6 @@
 # Completion recovery
 
-Recovery is opt-in for Ollama, oMLX, and OpenAI chat completions. Existing calls
+Recovery is opt-in for Ollama, oMLX, and both OpenAI completion APIs. Calls
 without `CompletionConfig.recovery` retain their original success, error, timeout,
 and request-building behavior. An enabled policy defaults to **one wire attempt**.
 Use `maxAttempts` to permit more; this includes the initial request.
@@ -180,10 +180,13 @@ Each maintained gateway exposes five values through `recoveryCapabilities`:
 `supported`, `unsupported`, or `unknown`. Every value has a matching
 `evidence` entry containing the exact endpoint, provider documentation URL,
 inspection date and basis. These declarations cover the maintained endpoints;
-a custom host or proxy may differ. Documentation was inspected on **2026-10-17**.
+a custom host or proxy may differ. Documentation was inspected on **2026-10-17**,
+and for the OpenAI Responses API on **2026-12-14**. `OpenAIGateway` exposes the
+entries of the API that you selected.
 
 | Gateway / inspected endpoint | Local HTTP abort (`clientAbort`) | Remote cancellation (`requestCancellation`) | In-flight status (`requestStatus`) | Idempotency | Exact-attempt termination |
 | --- | --- | --- | --- | --- | --- |
+| [OpenAI `/v1/responses`](https://developers.openai.com/api/reference/resources/responses/methods/create) | supported | unsupported | unsupported | unsupported | unknown |
 | [OpenAI `/v1/chat/completions`](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) | unknown | unsupported | unsupported | unsupported | unknown |
 | [Ollama `/api/chat`](https://docs.ollama.com/api/chat) | unknown | unsupported | unsupported | unsupported | unknown |
 | [oMLX `/v1/chat/completions`](https://github.com/jundot/omlx/blob/main/README.md#api-compatibility) | unknown | unsupported | unsupported | unsupported | unknown |
@@ -194,7 +197,12 @@ rule for an inspected endpoint with no documented facility. OpenAI stored chat
 completion retrieval is a completed artifact, not in-flight status. Responses,
 Batch and other APIs do not establish Chat Completions support.
 
-`clientAbort` is `unknown` for all three endpoints: the inspected provider
+On the Responses API, remote cancellation and retrieval need a background or
+stored response. The gateway creates neither, so both are `unsupported`. The
+background guide says to close the connection to cancel a synchronous response,
+so `clientAbort` is `supported`. It does not say when inference stops.
+
+`clientAbort` is `unknown` for the other three endpoints: the inspected provider
 pages do not clearly describe a client abort facility. The OpenAI create reference
 describes request parameters and streaming; its interrupted-stream usage warning
 does not specify how clients abort. Ollama's chat reference describes streaming,
@@ -206,7 +214,7 @@ The recovery transport uses an AbortSignal. Node HTTP request destruction alone
 cannot justify `supported` under amendment item 3; support requires provider
 documentation describing the facility for the exact endpoint. Closing local HTTP
 does not establish remote termination. Exact-attempt termination remains `unknown`
-for all three; model unload, loaded-model lists and aggregate activity are not
+for every endpoint; model unload, loaded-model lists and aggregate activity are not
 attempt evidence.
 These declarations do not change retry eligibility or admission: ambiguous local
 resends still require admission, and OpenAI retains its existing policy.
@@ -235,9 +243,8 @@ existing supported request encoders: Ollama sampling/context/predict/stop,
 images, tools and `format`; oMLX temperature/token/top-p/top-k controls, tools,
 `response_format` and existing reasoning-effort option; OpenAI model-specific
 parameter adaptation, supported tools, image/history encoding and response
-format. Unsupported controls remain unsupported. `LlmMessage` has no native
-reasoning-history field; this feature adds none. Ordinary finish handling and
-disabled-reasoning parity remain separate work.
+format. Unsupported controls remain unsupported. Every attempt sends the same
+bytes, OpenAI's native items included.
 
 ## Streaming migration
 
@@ -344,8 +351,9 @@ recalculated context capacity.
 
 Progress counters describe delivery at the gateway boundary. Reasoning and tool
 fragments consumed by the broker can count as delivered even though session
-output contains only content strings. Native reasoning-history input remains
-unsupported. Ollama emits provider progress/metrics events; oMLX and OpenAI do
+output contains only content strings. On the OpenAI Responses API, only text and
+tool-argument deltas and completed calls are semantic progress. Other events are
+raw bytes. Ollama emits provider progress/metrics events; oMLX and OpenAI do
 not emit those telemetry events on this chunk path. All providers retain their
 available evidence without inventing missing fields.
 

@@ -61,9 +61,8 @@ keep the exact provider mappings below across ordinary, structured, legacy
 streaming and event streaming requests, with recovery off or on. Broker structured
 configuration and tool continuations preserve the selected profile.
 
-OpenAI's provider constraints still apply: even a profile permitting every effort
-cannot enable `disabled`, `enabled`, or `xhigh`. Its existing registry adaptation
-for omitted effort and low/medium/high remains unchanged.
+OpenAI does not use profiles. The OpenAI gateway rejects a request that selects
+one, with `ValidationError` before HTTP.
 
 `QWEN3_8_REASONING_PROFILE.supportsReasoningHistory` is `true`. Profiles do not
 activate retention: set `retainReasoning: true` explicitly. A selected profile
@@ -79,20 +78,22 @@ Ollama sends `think: false` for `disabled`, `think: true` for `enabled`, and the
 
 ### OpenAI Gateway
 
-For OpenAI reasoning models (o1, o3 series), the `reasoningEffort` value maps directly to the API's `reasoning_effort` parameter:
+The gateway sends the effort for every model, on both [OpenAI APIs](openai.md):
 
-- `'low'` → `"low"`
-- `'medium'` → `"medium"`
-- `'high'` → `"high"`
+| `reasoningEffort` | Sent value |
+| ----------------- | ---------- |
+| `'disabled'` | `none` |
+| `'low'`, `'medium'`, `'high'`, `'xhigh'` | the same name |
+| `'enabled'` | none. The request fails before HTTP |
 
-For non-reasoning models, Low/Medium/High are ignored with a warning, preserving the existing model-registry behavior. Omission sends no effort field.
+The field is `reasoning.effort` on Responses, and `reasoning_effort` on Chat Completions. Omission sends no effort field. A model can reject an effort that it does not support. The provider's HTTP 400 is then the error. Remove the setting for that model.
 
-Under the 3.0.0 rule, `disabled`, `enabled` and `xhigh` return `Err(ValidationError)` with `field: 'reasoningEffort'` before HTTP dispatch on every model, including recovery-enabled requests. Legacy streams yield one error result; event streams yield one `request_failed` error with the `ValidationError` in `detail`. These controls are never silently omitted or rewritten on OpenAI. The different 3.1 mapping is outside this release.
+OpenAI has no equivalent of `'enabled'`. It returns `Err(ValidationError)` with `field: 'reasoningEffort'` before HTTP dispatch, including recovery-enabled requests. Legacy streams yield one error result; event streams yield one `request_failed` error with the `ValidationError` in `detail`.
 
 ```typescript
 import { OpenAIGateway } from 'mojentic';
 
-const broker = new LlmBroker('o1-preview', new OpenAIGateway());
+const broker = new LlmBroker('gpt-6.2-sol', new OpenAIGateway());
 
 const config: CompletionConfig = {
   reasoningEffort: 'medium'
@@ -148,9 +149,13 @@ text only. Recovery admission, semantic progress and timing retain their existin
 rules; retaining reasoning does not authorize retries of partial output.
 
 Structured requests use the same history, profile and preservation controls.
-OpenAI rejects `retainReasoning: true` before dispatch on every request route,
-including recovery, and never sends `reasoning_content`. Use omission or `false`
-for OpenAI; its existing named-effort adaptation remains unchanged.
+OpenAI keeps reasoning in encrypted `nativeItems`, not in `thinking`. On the
+Responses API, the broker always returns the items inside a tool loop, and
+`retainReasoning: true` keeps completed tool turns in your `history`. See
+[Reasoning between requests](openai.md#reasoning-between-requests). Chat
+Completions has no such field, so it rejects `retainReasoning: true` before
+dispatch. Both APIs reject a message that has `thinking`, with
+`ValidationError` (`field: thinking`) before HTTP.
 
 ## Streaming with Reasoning Effort
 

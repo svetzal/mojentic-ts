@@ -95,7 +95,7 @@ Switch between Ollama, OpenAI, and Anthropic with a single line:
 const broker = new LlmBroker('qwen3:32b', new OllamaGateway());
 
 // Switch to OpenAI
-const broker = new LlmBroker('gpt-4', new OpenAIGateway());
+const broker = new LlmBroker('gpt-6.2-sol', new OpenAIGateway());
 ```
 
 ### 🔒 Type Safety
