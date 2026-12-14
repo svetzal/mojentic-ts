@@ -14,11 +14,11 @@ import {
   Ok,
 } from '../index';
 import profileJson from './gateways/__fixtures__/reasoning-profiles-v1.json';
-import contractJson from './gateways/__fixtures__/reasoning-effort-v1.json';
+import contractJson from './gateways/__fixtures__/reasoning-effort-v2.json';
 
 const contract = z
   .object({
-    contract: z.literal('ts-reasoning-effort-v1'),
+    contract: z.literal('ts-reasoning-effort-v2'),
     cases: z.array(
       z.object({
         name: z.string(),
@@ -182,86 +182,44 @@ async function rejection(
   return events;
 }
 
+/** Contract ts-reasoning-effort-v2: what OpenAI refuses before dispatch, and the field it names. */
+function openAIRejection(
+  effortRejected: boolean,
+  hasProfile: boolean
+): { field: string; message: string } | undefined {
+  if (effortRejected)
+    return {
+      field: 'reasoningEffort',
+      message: 'OpenAI has no native equivalent of reasoningEffort "enabled"; select a named level',
+    };
+  if (hasProfile)
+    return { field: 'reasoningProfile', message: 'OpenAI does not support reasoningProfile' };
+  return undefined;
+}
+
 describe.each(profileContract.selections)('ts-reasoning-profiles-v1 $name', (selection) => {
   const profileRejects = (effort?: CompletionConfig['reasoningEffort']): boolean =>
     effort !== undefined &&
     selection.profile !== null &&
     !selection.profile.supportedEfforts.includes(effort);
-  describe.each(providers)('ts-reasoning-effort-v1 %s production HTTP', (provider) => {
+  describe.each(providers)('ts-reasoning-effort-v2 %s production HTTP', (provider) => {
+    const rejects = (testCase: (typeof contract.cases)[number]): boolean =>
+      provider.startsWith('openai')
+        ? openAIRejection(testCase.openaiRejects, selection.profile !== null) !== undefined
+        : profileRejects(testCase.config.reasoningEffort);
     describe.each(routes)('%s', (route) => {
       describe.each([false, true])('recovery=%s', (recovery) => {
-        it.each(
-          contract.cases.filter(
-            (testCase) =>
-              (!provider.startsWith('openai') || !testCase.openaiRejects) &&
-              !profileRejects(testCase.config.reasoningEffort)
-          )
-        )('preserves the complete $name request body', async (testCase) => {
-          const model =
-            provider === 'openai-reasoning'
-              ? 'o3'
-              : provider === 'openai-ordinary'
-                ? 'gpt-4o'
-                : selection.model;
-          const gateway = gatewayFor(provider);
-          const config: CompletionConfig = {
-            ...testCase.config,
-            ...(selection.profile ? { reasoningProfile: selection.profile } : {}),
-            ...(recovery ? { recovery: {} } : {}),
-            ...(route === 'structured' ? { responseFormat: { type: 'json_object', schema } } : {}),
-          };
-          const wire =
-            provider === 'ollama'
-              ? testCase.ollama
-              : provider === 'omlx'
-                ? testCase.omlx
-                : provider === 'openai-reasoning'
-                  ? testCase.openai
-                  : {};
-          const expected = {
-            model,
-            messages,
-            ...wire,
-            ...(provider === 'ollama' ? { options: {}, stream: route.endsWith('stream') } : {}),
-            ...(provider !== 'ollama' && route.endsWith('stream') ? { stream: true } : {}),
-            ...(route === 'event stream' && provider !== 'ollama'
-              ? { stream_options: { include_usage: true } }
-              : {}),
-            ...(route === 'structured'
-              ? provider === 'ollama'
-                ? { format: schema }
-                : {
-                    response_format: {
-                      type: 'json_schema',
-                      json_schema: { name: 'response', schema },
-                    },
-                  }
-              : {}),
-          };
-
-          expect(await invoke(gateway, route, model, config)).toBe(text);
-          expect(bodies).toEqual([expected]);
-          expect(urls).toEqual([provider === 'ollama' ? '/api/chat' : '/v1/chat/completions']);
-          expect(warning.mock.calls).toEqual(
-            provider === 'openai-ordinary' && testCase.config.reasoningEffort !== undefined
-              ? [[`Model ${model} is not a reasoning model, ignoring reasoningEffort parameter`]]
-              : []
-          );
-        });
         contract.cases
-          .filter(
-            (testCase) =>
-              (provider.startsWith('openai') && testCase.openaiRejects) ||
-              profileRejects(testCase.config.reasoningEffort)
-          )
+          .filter((testCase) => !rejects(testCase))
           .forEach((testCase) => {
-            it(`rejects ${testCase.name} with no HTTP requests`, async () => {
+            it(`preserves the complete ${testCase.name} request body`, async () => {
               const model =
                 provider === 'openai-reasoning'
                   ? 'o3'
                   : provider === 'openai-ordinary'
                     ? 'gpt-4o'
                     : selection.model;
+              const gateway = gatewayFor(provider);
               const config: CompletionConfig = {
                 ...testCase.config,
                 ...(selection.profile ? { reasoningProfile: selection.profile } : {}),
@@ -270,38 +228,89 @@ describe.each(profileContract.selections)('ts-reasoning-profiles-v1 $name', (sel
                   ? { responseFormat: { type: 'json_object', schema } }
                   : {}),
               };
-              const message =
-                provider.startsWith('openai') && testCase.openaiRejects
-                  ? `OpenAI does not support reasoningEffort "${testCase.config.reasoningEffort}" in 3.0.0`
-                  : `Reasoning effort "${testCase.config.reasoningEffort}" is unsupported by profile ${selection.profile?.name}; supported: ${selection.profile?.supportedEfforts.join(', ')}`;
-              const error = expect.objectContaining({
-                name: 'ValidationError',
-                code: 'VALIDATION_ERROR',
-                field: 'reasoningEffort',
-                message,
-              });
-              const expected =
-                route === 'event stream'
-                  ? [
-                      {
-                        type: 'error',
-                        error: expect.objectContaining({
-                          name: 'StreamEventError',
-                          reason: 'request_failed',
-                          message,
-                          detail: error,
-                        }),
-                      },
-                    ]
-                  : route === 'legacy stream'
-                    ? [{ ok: false, error }]
-                    : { ok: false, error };
+              const wire =
+                provider === 'ollama'
+                  ? testCase.ollama
+                  : provider === 'omlx'
+                    ? testCase.omlx
+                    : testCase.openai;
+              const expected = {
+                model,
+                messages,
+                ...wire,
+                ...(provider === 'ollama' ? { options: {}, stream: route.endsWith('stream') } : {}),
+                ...(provider !== 'ollama' && route.endsWith('stream') ? { stream: true } : {}),
+                ...(route === 'event stream' && provider !== 'ollama'
+                  ? { stream_options: { include_usage: true } }
+                  : {}),
+                ...(route === 'structured'
+                  ? provider === 'ollama'
+                    ? { format: schema }
+                    : {
+                        response_format: {
+                          type: 'json_schema',
+                          json_schema: { name: 'response', schema },
+                        },
+                      }
+                  : {}),
+              };
 
-              expect(await rejection(gatewayFor(provider), route, model, config)).toEqual(expected);
-              expect(bodies).toEqual([]);
+              expect(await invoke(gateway, route, model, config)).toBe(text);
+              expect(bodies).toEqual([expected]);
+              expect(urls).toEqual([provider === 'ollama' ? '/api/chat' : '/v1/chat/completions']);
               expect(warning.mock.calls).toEqual([]);
             });
           });
+        contract.cases.filter(rejects).forEach((testCase) => {
+          it(`rejects ${testCase.name} with no HTTP requests`, async () => {
+            const model =
+              provider === 'openai-reasoning'
+                ? 'o3'
+                : provider === 'openai-ordinary'
+                  ? 'gpt-4o'
+                  : selection.model;
+            const config: CompletionConfig = {
+              ...testCase.config,
+              ...(selection.profile ? { reasoningProfile: selection.profile } : {}),
+              ...(recovery ? { recovery: {} } : {}),
+              ...(route === 'structured'
+                ? { responseFormat: { type: 'json_object', schema } }
+                : {}),
+            };
+            const { field, message } = (provider.startsWith('openai')
+              ? openAIRejection(testCase.openaiRejects, selection.profile !== null)
+              : undefined) ?? {
+              field: 'reasoningEffort',
+              message: `Reasoning effort "${testCase.config.reasoningEffort}" is unsupported by profile ${selection.profile?.name}; supported: ${selection.profile?.supportedEfforts.join(', ')}`,
+            };
+            const error = expect.objectContaining({
+              name: 'ValidationError',
+              code: 'VALIDATION_ERROR',
+              field,
+              message,
+            });
+            const expected =
+              route === 'event stream'
+                ? [
+                    {
+                      type: 'error',
+                      error: expect.objectContaining({
+                        name: 'StreamEventError',
+                        reason: 'request_failed',
+                        message,
+                        detail: error,
+                      }),
+                    },
+                  ]
+                : route === 'legacy stream'
+                  ? [{ ok: false, error }]
+                  : { ok: false, error };
+
+            expect(await rejection(gatewayFor(provider), route, model, config)).toEqual(expected);
+            expect(bodies).toEqual([]);
+            expect(warning.mock.calls).toEqual([]);
+          });
+        });
       });
     });
   });

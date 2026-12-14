@@ -70,16 +70,23 @@ describe('OpenAIModelRegistry', () => {
       expect(capabilities.supportsStreaming).toBe(false);
     });
 
-    it('should use pattern matching for unknown models', () => {
-      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
+    it.each(['o1-custom', 'gpt-5.9', 'text-embedding-custom', 'gpt-6.3-astra'])(
+      'should give %s the chat defaults instead of guessing from its name',
+      (model) => {
+        const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
 
-      const capabilities = registry.getModelCapabilities('gpt-4-custom-variant');
+        const capabilities = registry.getModelCapabilities(model);
 
-      expect(capabilities.modelType).toBe(ModelType.CHAT);
-      expect(consoleSpy).toHaveBeenCalled();
+        expect(capabilities).toMatchObject({
+          modelType: ModelType.CHAT,
+          supportsTools: true,
+          supportsStreaming: true,
+        });
+        expect(getTokenLimitParam(capabilities)).toBe('max_tokens');
 
-      consoleSpy.mockRestore();
-    });
+        consoleSpy.mockRestore();
+      }
+    );
 
     it('should default to CHAT for completely unknown models', () => {
       const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
@@ -140,19 +147,6 @@ describe('OpenAIModelRegistry', () => {
 
       const capabilities = registry.getModelCapabilities('custom-model');
       expect(capabilities.maxContextTokens).toBe(8192);
-    });
-  });
-
-  describe('registerPattern', () => {
-    it('should allow registering new patterns', () => {
-      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
-
-      registry.registerPattern('custom-prefix', ModelType.REASONING);
-
-      const capabilities = registry.getModelCapabilities('custom-prefix-model');
-      expect(capabilities.modelType).toBe(ModelType.REASONING);
-
-      consoleSpy.mockRestore();
     });
   });
 
@@ -292,7 +286,7 @@ describe('OpenAIModelRegistry', () => {
       }
     });
 
-    it('should register gpt-5.4-mini explicitly rather than pattern-matching it', () => {
+    it('should register gpt-5.4-mini explicitly', () => {
       expect(registry.getRegisteredModels()).toContain('gpt-5.4-mini');
     });
   });

@@ -121,8 +121,8 @@ export interface CompletionConfig {
   /**
    * Native reasoning control. Ollama uses boolean think for disabled/enabled and exact named levels;
    * oMLX uses enable_thinking for booleans and reasoning_effort for names. Omit for provider defaults.
-   * OpenAI rejects disabled/enabled/xhigh with ValidationError before dispatch in 3.0.0;
-   * low/medium/high retain model-registry adaptation. Recovery does not change these rules.
+   * OpenAI sends "none" for disabled and the same name for low/medium/high/xhigh, for every model.
+   * It has no plain "enabled", so enabled fails with ValidationError before dispatch.
    */
   reasoningEffort?: ReasoningEffort;
   /** Explicit model capabilities; never inferred from the model name or sent on the wire. */

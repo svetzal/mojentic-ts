@@ -1,6 +1,6 @@
 {
   "contract": "ts-reasoning-profiles-v1",
-  "wireContract": "ts-reasoning-effort-v1",
+  "wireContract": "ts-reasoning-effort-v2",
   "selections": [
     { "name": "unselected Qwen-looking model", "model": "qwen3.8", "profile": null },
     { "name": "explicit Qwen3.8 on arbitrary alias", "model": "arbitrary-alias", "profile": {

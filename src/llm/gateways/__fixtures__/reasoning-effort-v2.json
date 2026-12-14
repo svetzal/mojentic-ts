@@ -1,5 +1,5 @@
 {
-  "contract": "ts-reasoning-effort-v1",
+  "contract": "ts-reasoning-effort-v2",
   "cases": [
     {
       "name": "omitted",
@@ -20,8 +20,10 @@
       "omlx": {
         "enable_thinking": false
       },
-      "openai": {},
-      "openaiRejects": true
+      "openai": {
+        "reasoning_effort": "none"
+      },
+      "openaiRejects": false
     },
     {
       "name": "enabled",
@@ -96,8 +98,10 @@
       "omlx": {
         "reasoning_effort": "xhigh"
       },
-      "openai": {},
-      "openaiRejects": true
+      "openai": {
+        "reasoning_effort": "xhigh"
+      },
+      "openaiRejects": false
     }
   ]
 }

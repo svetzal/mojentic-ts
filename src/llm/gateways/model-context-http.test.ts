@@ -326,7 +326,7 @@ describe('model context metadata over HTTP', () => {
     }
   );
 
-  it('keeps inferred reasoning completion parameters after an unknown registry lookup', async () => {
+  it('keeps the chat output limit for an unregistered model after its context lookup', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     const gateway = new OpenAIGateway('key', host + '/v1');
     body = JSON.stringify(chat);
@@ -336,8 +336,8 @@ describe('model context metadata over HTTP', () => {
     await gateway.generate('o3-future', [Message.user('hi')], { maxTokens: 17 });
 
     expect(received.map((request) => request.body)).toEqual([
-      '{"model":"o3-future","messages":[{"role":"user","content":"hi"}],"max_completion_tokens":17}',
-      '{"model":"o3-future","messages":[{"role":"user","content":"hi"}],"max_completion_tokens":17}',
+      '{"model":"o3-future","messages":[{"role":"user","content":"hi"}],"max_tokens":17}',
+      '{"model":"o3-future","messages":[{"role":"user","content":"hi"}],"max_tokens":17}',
     ]);
   });
 

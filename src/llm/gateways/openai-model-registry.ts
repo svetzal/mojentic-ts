@@ -62,6 +62,17 @@ export function supportsTemperature(capabilities: ModelCapabilities, temperature
   return capabilities.supportedTemperatures.includes(temperature);
 }
 
+/** Capabilities assumed for a model that has no registry entry. */
+const UNREGISTERED_MODEL: ModelCapabilities = Object.freeze({
+  modelType: ModelType.CHAT,
+  supportsTools: true,
+  supportsStreaming: true,
+  supportsVision: false,
+  supportsChatApi: true,
+  supportsCompletionsApi: false,
+  supportsResponsesApi: false,
+});
+
 /**
  * Registry for managing OpenAI model configurations and capabilities.
  *
@@ -70,7 +81,6 @@ export function supportsTemperature(capabilities: ModelCapabilities, temperature
  */
 export class OpenAIModelRegistry {
   private models: Map<string, ModelCapabilities> = new Map();
-  private patternMappings: Map<string, ModelType> = new Map();
 
   constructor() {
     this.initializeDefaultModels();
@@ -385,100 +395,25 @@ export class OpenAIModelRegistry {
         supportsResponsesApi: true,
       });
     }
-
-    // Pattern mappings for unknown models - Updated 2026-05-21
-    this.patternMappings.set('o1', ModelType.REASONING);
-    this.patternMappings.set('o3', ModelType.REASONING);
-    this.patternMappings.set('o4', ModelType.REASONING);
-    this.patternMappings.set('gpt-5.5', ModelType.REASONING);
-    this.patternMappings.set('gpt-5.4', ModelType.REASONING);
-    this.patternMappings.set('gpt-5.3', ModelType.REASONING);
-    this.patternMappings.set('gpt-5.2', ModelType.REASONING);
-    this.patternMappings.set('gpt-5.1', ModelType.REASONING);
-    this.patternMappings.set('gpt-5', ModelType.REASONING);
-    this.patternMappings.set('gpt-4', ModelType.CHAT);
-    this.patternMappings.set('gpt-4.1', ModelType.CHAT);
-    this.patternMappings.set('gpt-3.5', ModelType.CHAT);
-    this.patternMappings.set('chatgpt', ModelType.CHAT);
-    this.patternMappings.set('text-embedding', ModelType.EMBEDDING);
-    this.patternMappings.set('text-moderation', ModelType.MODERATION);
   }
 
-  /** Exact metadata lookup; never invokes completion capability inference. */
+  /** Exact metadata lookup; undefined for a model with no entry. */
   getRegisteredModelCapabilities(modelName: string): ModelCapabilities | undefined {
     return this.models.get(modelName);
   }
 
   /**
    * Get the capabilities for a specific model.
+   *
+   * Only an exact entry classifies a model. A model without one gets the chat defaults and a
+   * logged warning; its name is never used to guess a type.
    */
   getModelCapabilities(modelName: string): ModelCapabilities {
-    // Direct lookup first
     const capabilities = this.models.get(modelName);
-    if (capabilities) {
-      return capabilities;
-    }
+    if (capabilities) return capabilities;
 
-    // Pattern matching for unknown models
-    const modelLower = modelName.toLowerCase();
-    for (const [pattern, modelType] of this.patternMappings) {
-      if (modelLower.includes(pattern)) {
-        console.warn(
-          `Using pattern matching for unknown model: ${modelName} (pattern: ${pattern}, inferred: ${modelType})`
-        );
-        return this.getDefaultCapabilitiesForType(modelType);
-      }
-    }
-
-    // Default to chat model if no pattern matches
     console.warn(`Unknown model, defaulting to chat model capabilities: ${modelName}`);
-    return this.getDefaultCapabilitiesForType(ModelType.CHAT);
-  }
-
-  private getDefaultCapabilitiesForType(modelType: ModelType): ModelCapabilities {
-    switch (modelType) {
-      case ModelType.REASONING:
-        return {
-          modelType: ModelType.REASONING,
-          supportsTools: false,
-          supportsStreaming: false,
-          supportsVision: false,
-          supportsChatApi: true,
-          supportsCompletionsApi: false,
-          supportsResponsesApi: false,
-        };
-      case ModelType.CHAT:
-        return {
-          modelType: ModelType.CHAT,
-          supportsTools: true,
-          supportsStreaming: true,
-          supportsVision: false,
-          supportsChatApi: true,
-          supportsCompletionsApi: false,
-          supportsResponsesApi: false,
-        };
-      case ModelType.EMBEDDING:
-        return {
-          modelType: ModelType.EMBEDDING,
-          supportsTools: false,
-          supportsStreaming: false,
-          supportsVision: false,
-          supportsChatApi: false,
-          supportsCompletionsApi: false,
-          supportsResponsesApi: false,
-        };
-      case ModelType.MODERATION:
-      default:
-        return {
-          modelType: ModelType.MODERATION,
-          supportsTools: false,
-          supportsStreaming: false,
-          supportsVision: false,
-          supportsChatApi: false,
-          supportsCompletionsApi: false,
-          supportsResponsesApi: false,
-        };
-    }
+    return UNREGISTERED_MODEL;
   }
 
   /**
@@ -501,13 +436,6 @@ export class OpenAIModelRegistry {
    */
   registerModel(modelName: string, capabilities: ModelCapabilities): void {
     this.models.set(modelName, capabilities);
-  }
-
-  /**
-   * Register a pattern for inferring model types.
-   */
-  registerPattern(pattern: string, modelType: ModelType): void {
-    this.patternMappings.set(pattern, modelType);
   }
 }
 

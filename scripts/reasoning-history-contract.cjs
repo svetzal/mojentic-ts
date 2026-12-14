@@ -295,18 +295,16 @@ async function verifyControls(api, { provider, recovery, route, unsupported = fa
 }
 
 async function verifyOpenAIExclusion(api, recovery) {
-  await boundary(async (host, records, replies) => {
-    replies.push({ body: '{"choices":[{"message":{"content":"ok"},"finish_reason":"stop"}]}' });
+  await boundary(async (host, records) => {
     const result = await gateway(api, 'openai', host).generate(
       'gpt-4o',
       [api.Message.assistant('Visible', undefined, 'Native')],
       { retainReasoning: false, ...(recovery ? { recovery: {} } : {}) }
     );
-    assert.equal(result.ok, true);
-    assert.deepEqual(
-      records.map((record) => record.body),
-      [{ model: 'gpt-4o', messages: [{ role: 'assistant', content: 'Visible' }] }]
-    );
+    assert.equal(result.ok, false);
+    assert.equal(result.error.name, 'ValidationError');
+    assert.equal(result.error.field, 'thinking');
+    assert.deepEqual(records, []);
   });
 }
 

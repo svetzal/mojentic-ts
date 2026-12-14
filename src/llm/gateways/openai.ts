@@ -1,4 +1,3 @@
-import { reasoningProfileError } from '../reasoning-profile';
 import { StreamTiming } from '../stream-timing';
 import { ModelContextWindow } from '../model-context';
 import { recoverStreamChunks, recoverStreamEvents } from '../streaming-recovery';
@@ -12,7 +11,7 @@ import { providerRecoveryCapabilities } from '../recovery-capabilities';
 import { LlmGateway } from '../gateway';
 import { LlmMessage, CompletionConfig, GatewayResponse, StreamChunk } from '../models';
 import { ToolDescriptor } from '../tools';
-import { Result, Ok, Err, GatewayError, ValidationError } from '../../error';
+import { Result, Ok, Err, GatewayError } from '../../error';
 import { adaptMessagesToOpenAI } from './openai-messages-adapter';
 import {
   OpenAIResponseToolCall,
@@ -28,6 +27,7 @@ import {
   supportsTemperature,
   ModelType,
 } from './openai-model-registry';
+import { openAIReasoningError, toOpenAIEffort } from './openai-reasoning';
 import { TokenizerGateway } from './tokenizerGateway';
 import { LlmStreamEvent, StreamEventError } from '../stream-events';
 import { parseOpenAIStreamLine, toCompletionUsage } from './openai-stream-protocol';
@@ -77,24 +77,6 @@ function responseMetadata(
     metadata.system_fingerprint = data.system_fingerprint;
   }
   return metadata;
-}
-
-/** Validate the 3.0.0 controls before registry adaptation or recovery can dispatch. */
-function reasoningConfigurationError(config?: CompletionConfig): ValidationError | undefined {
-  if (config?.retainReasoning) {
-    return new ValidationError(
-      'OpenAI does not support retainReasoning in 3.0.0',
-      'retainReasoning'
-    );
-  }
-  const effort = config?.reasoningEffort;
-  if (effort === 'disabled' || effort === 'enabled' || effort === 'xhigh') {
-    return new ValidationError(
-      `OpenAI does not support reasoningEffort "${effort}" in 3.0.0`,
-      'reasoningEffort'
-    );
-  }
-  return reasoningProfileError(config);
 }
 
 const recoveredOpenAISchema = z.object({
@@ -220,18 +202,6 @@ export class OpenAIGateway implements LlmGateway {
       }
     }
 
-    // Handle reasoning effort parameter
-    if ('reasoningEffort' in adaptedArgs && adaptedArgs.reasoningEffort !== undefined) {
-      if (capabilities.modelType === ModelType.REASONING) {
-        // Reasoning models support reasoning_effort parameter
-        adaptedArgs.reasoning_effort = adaptedArgs.reasoningEffort;
-      } else {
-        // Non-reasoning models don't support this parameter
-        console.warn(`Model ${model} is not a reasoning model, ignoring reasoningEffort parameter`);
-      }
-      delete adaptedArgs.reasoningEffort;
-    }
-
     return adaptedArgs;
   }
 
@@ -284,7 +254,6 @@ export class OpenAIGateway implements LlmGateway {
       temperature: config?.temperature,
       numCtx: config?.numCtx,
       maxTokens: config?.maxTokens,
-      reasoningEffort: config?.reasoningEffort,
     };
 
     const adaptedArgs = this.adaptParametersForModel(model, args);
@@ -323,21 +292,21 @@ export class OpenAIGateway implements LlmGateway {
       requestBody.max_completion_tokens = adaptedArgs.maxCompletionTokens;
     }
 
-    if ('reasoning_effort' in adaptedArgs && adaptedArgs.reasoning_effort !== undefined) {
-      requestBody.reasoning_effort = adaptedArgs.reasoning_effort;
+    if (config?.reasoningEffort !== undefined) {
+      requestBody.reasoning_effort = toOpenAIEffort(config.reasoningEffort);
     }
 
     return requestBody;
   }
 
-  /** Return Err(ValidationError) before HTTP for unsupported 3.0.0 reasoning controls. */
+  /** Return Err(ValidationError) before HTTP for unsupported reasoning controls. */
   async generate(
     model: string,
     messages: LlmMessage[],
     config?: CompletionConfig,
     tools?: ToolDescriptor[]
   ): Promise<Result<GatewayResponse, Error>> {
-    const configurationError = reasoningConfigurationError(config);
+    const configurationError = openAIReasoningError(messages, config);
     if (configurationError) return Err(configurationError);
     if (config?.recovery) {
       return recoverCompletion(
@@ -407,7 +376,7 @@ export class OpenAIGateway implements LlmGateway {
   /**
    * Stream legacy chunks with monotonic client timings in terminal evidence and error.evidence.
    * Thinking and tool arguments count for timing even when the legacy parser does not yield them.
-   * Unsupported 3.0.0 reasoning controls yield Err(ValidationError) before dispatch.
+   * Unsupported reasoning controls yield Err(ValidationError) before dispatch.
    * Recovery remains opt-in; provider metrics and chunk delivery retain their existing behavior.
    */
   async *generateStream(
@@ -416,7 +385,7 @@ export class OpenAIGateway implements LlmGateway {
     config?: CompletionConfig,
     tools?: ToolDescriptor[]
   ): AsyncGenerator<Result<StreamChunk, Error>> {
-    const configurationError = reasoningConfigurationError(config);
+    const configurationError = openAIReasoningError(messages, config);
     if (configurationError) {
       yield Err(configurationError);
       return;
@@ -501,7 +470,7 @@ export class OpenAIGateway implements LlmGateway {
    *
    * Sends one request with no tools and asks the provider to report usage. Success needs a
    * `stop` finish reason followed by `data: [DONE]`. Stopping iteration or aborting `signal`
-   * cancels the request. Unsupported 3.0.0 reasoning controls emit request_failed with
+   * cancels the request. Unsupported reasoning controls emit request_failed with
    * a ValidationError detail before HTTP, including when recovery is configured.
    */
   async *generateStreamEvents(
@@ -510,7 +479,7 @@ export class OpenAIGateway implements LlmGateway {
     config?: CompletionConfig,
     signal?: AbortSignal
   ): AsyncGenerator<LlmStreamEvent> {
-    const configurationError = reasoningConfigurationError(config);
+    const configurationError = openAIReasoningError(messages, config);
     if (configurationError) {
       yield {
         type: 'error',

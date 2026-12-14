@@ -29,7 +29,12 @@ const providers: readonly Provider[] = [
   {
     name: 'OpenAI chat',
     configuredControls: { temperature: 0, max_tokens: 37, top_p: 0.7 },
-    defaultReasoningControls: { top_p: 0.7, frequency_penalty: 0.4, presence_penalty: 0.5 },
+    defaultReasoningControls: {
+      reasoning_effort: 'high',
+      top_p: 0.7,
+      frequency_penalty: 0.4,
+      presence_penalty: 0.5,
+    },
     model: 'gpt-4o',
     field: 'max_tokens',
     gateway: (host) => new OpenAIGateway('test-key', host),

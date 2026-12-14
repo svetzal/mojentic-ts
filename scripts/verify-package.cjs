@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const boundaryContract = require('./test-boundary-contract.cjs');
 const historyContract = require('../src/llm/gateways/__fixtures__/reasoning-history-v1.json');
 const { verifyAll: verifyReasoningHistory } = require('./reasoning-history-contract.cjs');
-const reasoningContract = require('../src/llm/gateways/__fixtures__/reasoning-effort-v1.json');
+const reasoningContract = require('../src/llm/gateways/__fixtures__/reasoning-effort-v2.json');
 const profileContract = require('../src/llm/gateways/__fixtures__/reasoning-profiles-v1.json');
 const samplingContract = require('../src/llm/gateways/__fixtures__/openai-sampling-v1.json');
 const { createHash } = require('node:crypto');
@@ -448,8 +448,10 @@ async function verify(consumer) {
                   ? { responseFormat: { type: 'json_object', schema } }
                   : {}),
               };
-              const providerRejects = provider.startsWith('openai') && testCase.openaiRejects;
+              const openai = provider.startsWith('openai');
+              const providerRejects = openai && (testCase.openaiRejects || selection.profile);
               const profileRejects =
+                !openai &&
                 selection.profile &&
                 testCase.config.reasoningEffort !== undefined &&
                 !selection.profile.supportedEfforts.includes(testCase.config.reasoningEffort);
@@ -517,11 +519,18 @@ async function verify(consumer) {
               if (rejects) {
                 assert.ok(error instanceof api.ValidationError);
                 assert.equal(error.code, 'VALIDATION_ERROR');
-                assert.equal(error.field, 'reasoningEffort');
+                assert.equal(
+                  error.field,
+                  providerRejects && !testCase.openaiRejects
+                    ? 'reasoningProfile'
+                    : 'reasoningEffort'
+                );
                 assert.equal(
                   error.message,
                   providerRejects
-                    ? `OpenAI does not support reasoningEffort "${testCase.config.reasoningEffort}" in 3.0.0`
+                    ? testCase.openaiRejects
+                      ? 'OpenAI has no native equivalent of reasoningEffort "enabled"; select a named level'
+                      : 'OpenAI does not support reasoningProfile'
                     : `Reasoning effort "${testCase.config.reasoningEffort}" is unsupported by profile ${selection.profile.name}; supported: ${selection.profile.supportedEfforts.join(', ')}`
                 );
                 assert.equal(records.length, start);
@@ -530,9 +539,7 @@ async function verify(consumer) {
                   ? testCase.ollama
                   : provider === 'omlx'
                     ? testCase.omlx
-                    : provider === 'openai-reasoning'
-                      ? testCase.openai
-                      : {};
+                    : testCase.openai;
                 const expected = {
                   model,
                   messages,
@@ -625,7 +632,7 @@ async function main() {
         .digest('hex'),
       reasoningContract: reasoningContract.contract,
       reasoningContractSha256: createHash('sha256')
-        .update(readFileSync(join(root, 'src/llm/gateways/__fixtures__/reasoning-effort-v1.json')))
+        .update(readFileSync(join(root, 'src/llm/gateways/__fixtures__/reasoning-effort-v2.json')))
         .digest('hex'),
       samplingContract: samplingContract.contract,
       samplingContractSha256: createHash('sha256')
