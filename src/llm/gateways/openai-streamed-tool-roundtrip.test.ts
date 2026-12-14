@@ -32,7 +32,7 @@ const answerFrames = [
 ];
 
 describe.each([
-  ['OpenAI', () => new OpenAIGateway('test-key')],
+  ['OpenAI', () => new OpenAIGateway('test-key', undefined, { api: 'chat_completions' })],
   ['oMLX', () => new OMLXGateway()],
 ] as const)('%s streamed tool round trip', (_provider, createGateway) => {
   it('should carry the first chunk tool call id into the follow-up request after later arguments', async () => {

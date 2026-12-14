@@ -24,6 +24,11 @@ export interface FunctionDescriptor {
   name: string;
   description: string;
   parameters: JsonSchema;
+  /**
+   * Whether OpenAI's Responses API must hold the arguments to the schema exactly. Defaults to false.
+   * The Chat Completions gateways do not send it.
+   */
+  strict?: boolean;
 }
 
 /**

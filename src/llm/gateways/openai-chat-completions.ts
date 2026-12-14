@@ -5,11 +5,12 @@
 
 import { z } from 'zod';
 import { recoverStreamChunks, recoverStreamEvents } from '../streaming-recovery';
+import { streamParser } from '../streaming-recovery-protocol';
 import { StreamTiming } from '../stream-timing';
 import { recoverCompletion } from '../recovery';
 import { LlmMessage, CompletionConfig, GatewayResponse, StreamChunk } from '../models';
 import { ToolDescriptor } from '../tools';
-import { Result, Ok, Err, GatewayError } from '../../error';
+import { Result, Ok, Err, GatewayError, ValidationError } from '../../error';
 import { adaptMessagesToOpenAI } from './openai-messages-adapter';
 import {
   OpenAIResponseToolCall,
@@ -105,6 +106,20 @@ function decodeRecoveredOpenAI(json: unknown): GatewayResponse {
     usage: data.usage && toCompletionUsage(data.usage),
     metadata: responseMetadata(data),
   };
+}
+
+/** Chat Completions has no field that returns reasoning to the model. */
+function configurationErrorOf(
+  messages: readonly LlmMessage[],
+  config?: CompletionConfig
+): ValidationError | undefined {
+  if (config?.retainReasoning) {
+    return new ValidationError(
+      'OpenAI Chat Completions does not support retainReasoning; use the Responses API',
+      'retainReasoning'
+    );
+  }
+  return openAIReasoningError(messages, config);
 }
 
 /** The legacy completion API. Other servers copy it, so callers can still select it. */
@@ -276,7 +291,7 @@ export class OpenAIChatCompletions {
     config?: CompletionConfig,
     tools?: ToolDescriptor[]
   ): Promise<Result<GatewayResponse, Error>> {
-    const configurationError = openAIReasoningError(messages, config);
+    const configurationError = configurationErrorOf(messages, config);
     if (configurationError) return Err(configurationError);
     if (config?.recovery) {
       return recoverCompletion(
@@ -349,7 +364,7 @@ export class OpenAIChatCompletions {
     config?: CompletionConfig,
     tools?: ToolDescriptor[]
   ): AsyncGenerator<Result<StreamChunk, Error>> {
-    const configurationError = openAIReasoningError(messages, config);
+    const configurationError = configurationErrorOf(messages, config);
     if (configurationError) {
       yield Err(configurationError);
       return;
@@ -382,7 +397,7 @@ export class OpenAIChatCompletions {
           this.connection.headers(),
           { ...this.buildRequestBody(model, messages, config, tools), stream: true },
           config.recovery,
-          parseOpenAIStreamLine
+          () => streamParser('openai', parseOpenAIStreamLine)
         );
         return;
       }
@@ -440,7 +455,7 @@ export class OpenAIChatCompletions {
     config?: CompletionConfig,
     signal?: AbortSignal
   ): AsyncGenerator<LlmStreamEvent> {
-    const configurationError = openAIReasoningError(messages, config);
+    const configurationError = configurationErrorOf(messages, config);
     if (configurationError) {
       yield {
         type: 'error',

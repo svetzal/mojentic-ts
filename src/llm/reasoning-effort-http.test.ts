@@ -134,7 +134,7 @@ afterAll(async () => {
 function gatewayFor(provider: Provider): LlmGateway {
   if (provider === 'ollama') return new OllamaGateway(host);
   if (provider === 'omlx') return new OMLXGateway(host);
-  return new OpenAIGateway('test', `${host}/v1`);
+  return new OpenAIGateway('test', `${host}/v1`, { api: 'chat_completions' });
 }
 
 async function invoke(

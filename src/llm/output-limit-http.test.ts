@@ -37,7 +37,7 @@ const providers: readonly Provider[] = [
     },
     model: 'gpt-4o',
     field: 'max_tokens',
-    gateway: (host) => new OpenAIGateway('test-key', host),
+    gateway: (host) => new OpenAIGateway('test-key', host, { api: 'chat_completions' }),
   },
   {
     name: 'OpenAI reasoning',
@@ -50,7 +50,7 @@ const providers: readonly Provider[] = [
     },
     model: 'o3',
     field: 'max_completion_tokens',
-    gateway: (host) => new OpenAIGateway('test-key', host),
+    gateway: (host) => new OpenAIGateway('test-key', host, { api: 'chat_completions' }),
   },
   {
     name: 'Ollama',

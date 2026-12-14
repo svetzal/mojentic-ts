@@ -1,18 +1,23 @@
 /**
- * OpenAI gateway implementation for chat completions, embeddings, and streaming.
+ * OpenAI gateway: completions through the Responses API or Chat Completions, model lists and
+ * embeddings.
  */
 
 import { z } from 'zod';
 import { ModelContextWindow } from '../model-context';
-import { providerRecoveryCapabilities } from '../recovery-capabilities';
-import { LlmGateway } from '../gateway';
+import {
+  CompletionRecoveryCapabilities,
+  providerRecoveryCapabilities,
+} from '../recovery-capabilities';
+import { CompletionApi, LlmGateway } from '../gateway';
 import { LlmMessage, CompletionConfig, GatewayResponse, StreamChunk } from '../models';
 import { LlmStreamEvent } from '../stream-events';
 import { ToolDescriptor } from '../tools';
-import { Result, Ok, Err, GatewayError } from '../../error';
+import { Result, Ok, Err, GatewayError, ValidationError } from '../../error';
 import { OpenAIChatCompletions } from './openai-chat-completions';
 import { OpenAIConnection } from './openai-connection';
 import { getModelRegistry } from './openai-model-registry';
+import { OpenAIResponses } from './openai-responses';
 import { TokenizerGateway } from './tokenizerGateway';
 
 interface OpenAIModelsResponse {
@@ -26,19 +31,50 @@ interface OpenAIEmbeddingResponse {
   }>;
 }
 
-/** OpenAI chat, streaming, and embedding gateway. Completion recovery is opt-in. */
+/** Settings for {@link OpenAIGateway}. */
+export interface OpenAIGatewayOptions {
+  /**
+   * The completion API. Defaults to `responses`. Select `chat_completions` for an
+   * OpenAI-compatible server, because many of them offer only that API.
+   */
+  readonly api?: CompletionApi;
+}
+
+/**
+ * OpenAI completion, streaming, and embedding gateway. Completion recovery is opt-in.
+ *
+ * The gateway never chooses the API from the model name, and never sends a failed request again
+ * to the other API.
+ */
 export class OpenAIGateway implements LlmGateway {
-  readonly recoveryCapabilities = providerRecoveryCapabilities.openai;
+  readonly completionApi: CompletionApi;
+  readonly recoveryCapabilities: CompletionRecoveryCapabilities;
   private readonly connection: OpenAIConnection;
-  private readonly completions: OpenAIChatCompletions;
+  private readonly completions: OpenAIResponses | OpenAIChatCompletions;
   private readonly modelRegistry = getModelRegistry();
 
-  constructor(apiKey?: string, baseUrl?: string) {
+  /** @throws ValidationError when `options.api` is not a known API. */
+  constructor(apiKey?: string, baseUrl?: string, options: OpenAIGatewayOptions = {}) {
+    this.completionApi = options.api ?? 'responses';
     this.connection = new OpenAIConnection(
       apiKey || process.env.OPENAI_API_KEY || '',
       baseUrl || process.env.OPENAI_API_ENDPOINT || 'https://api.openai.com/v1'
     );
-    this.completions = new OpenAIChatCompletions(this.connection);
+    switch (this.completionApi) {
+      case 'responses':
+        this.completions = new OpenAIResponses(this.connection);
+        this.recoveryCapabilities = providerRecoveryCapabilities.openaiResponses;
+        break;
+      case 'chat_completions':
+        this.completions = new OpenAIChatCompletions(this.connection);
+        this.recoveryCapabilities = providerRecoveryCapabilities.openai;
+        break;
+      default:
+        throw new ValidationError(
+          `Unknown OpenAI API: ${String(this.completionApi)}. Use 'responses' or 'chat_completions'.`,
+          'api'
+        );
+    }
   }
 
   /** Return exact registry metadata without a request; unknown models return Ok(null). */

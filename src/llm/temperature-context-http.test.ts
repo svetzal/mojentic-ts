@@ -22,7 +22,8 @@ it('omits sampling defaults on an admitted event-stream resend with identical en
   try {
     const gateway = new OpenAIGateway(
       'fixture-key',
-      `http://127.0.0.1:${server.address().port}/v1`
+      `http://127.0.0.1:${server.address().port}/v1`,
+      { api: 'chat_completions' }
     );
     const events = [];
     for await (const event of gateway.generateStreamEvents('gpt-4o', [Message.user('hello')], {

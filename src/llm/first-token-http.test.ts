@@ -70,7 +70,7 @@ const sseTerminal =
 const providers: readonly Provider[] = [
   {
     name: 'OpenAI',
-    gateway: (host) => new OpenAIGateway('test', `${host}/v1`),
+    gateway: (host) => new OpenAIGateway('test', `${host}/v1`, { api: 'chat_completions' }),
     frame: sseFrame,
     terminal: sseTerminal,
     toolTerminal:

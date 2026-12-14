@@ -28,7 +28,36 @@ const frameSchema = z.object({
   choices: z.array(z.object({ delta: deltaSchema.optional() })).optional(),
 });
 
+/** OpenAI Responses events that carry text. Every other event is not a token. */
+const responsesDeltaSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('response.output_text.delta'), delta: z.string().min(1) }),
+  z.object({
+    type: z.literal('response.function_call_arguments.delta'),
+    delta: z.string().min(1),
+  }),
+]);
+
 type FirstTokenKind = 'content' | 'thinking' | 'tool_call';
+
+/** The kind of token text in a wire event, or undefined when it has none. */
+function firstTokenKind(json: unknown): FirstTokenKind | undefined {
+  const responses = responsesDeltaSchema.safeParse(json);
+  if (responses.success)
+    return responses.data.type === 'response.output_text.delta' ? 'content' : 'tool_call';
+
+  const parsed = frameSchema.safeParse(json);
+  if (!parsed.success || parsed.data.model === 'keepalive') return undefined;
+  const delta = parsed.data.message ?? parsed.data.choices?.[0]?.delta;
+  if (delta?.thinking || delta?.reasoning_content) return 'thinking';
+  if (delta?.content) return 'content';
+  const argumentsPresent =
+    (delta?.function_call?.arguments?.length ?? 0) > 0 ||
+    delta?.tool_calls?.some((call) => {
+      const args = call.function?.arguments;
+      return typeof args === 'string' ? args.length > 0 : args !== undefined;
+    });
+  return argumentsPresent ? 'tool_call' : undefined;
+}
 
 /** Client observations, independent of provider durations and public delta delivery. */
 export class StreamTiming {
@@ -61,23 +90,7 @@ export class StreamTiming {
     } catch {
       return;
     }
-    const parsed = frameSchema.safeParse(json);
-    if (!parsed.success || parsed.data.model === 'keepalive') return;
-    const delta = parsed.data.message ?? parsed.data.choices?.[0]?.delta;
-    const argumentsPresent =
-      (delta?.function_call?.arguments?.length ?? 0) > 0 ||
-      delta?.tool_calls?.some((call) => {
-        const args = call.function?.arguments;
-        return typeof args === 'string' ? args.length > 0 : args !== undefined;
-      });
-    const kind =
-      delta?.thinking || delta?.reasoning_content
-        ? 'thinking'
-        : delta?.content
-          ? 'content'
-          : argumentsPresent
-            ? 'tool_call'
-            : undefined;
+    const kind = firstTokenKind(json);
     if (kind !== undefined) this.first = { elapsed: this.clock.now() - this.started, kind };
   }
 

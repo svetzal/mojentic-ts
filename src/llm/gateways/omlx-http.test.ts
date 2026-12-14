@@ -94,7 +94,7 @@ describe('OMLXGateway over in-process HTTP', () => {
       })
     );
 
-    expect(JSON.parse(response.content)).toEqual({ name: 'Ada', age: 36 });
+    expect(JSON.parse(response.content ?? '')).toEqual({ name: 'Ada', age: 36 });
     expect(response.metadata?.response_format_warning).toBe(WARNING);
   });
 

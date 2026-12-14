@@ -30,7 +30,7 @@ export function add(a: SemanticProgress, b: SemanticProgress): SemanticProgress 
   });
 }
 /** Observe prefixes independently of decoding and capture, including incomplete frames. */
-export class StreamingProgressObserver {
+class StreamingProgressObserver {
   private readonly decoder = new TextDecoder();
   private complete = zero();
   private pending = '';
@@ -53,6 +53,15 @@ export class StreamingProgressObserver {
     for (const line of lines) this.complete = add(this.complete, this.frame(line));
     return add(this.complete, this.frame(this.pending));
   }
+}
+/** How one protocol divides and counts the received bytes. */
+export interface StreamFraming {
+  readonly observer: () => { observe(bytes: Uint8Array): SemanticProgress };
+  /** Drop a last line that has no newline. */
+  readonly dropsPartialLine: boolean;
+}
+export function defaultFraming(provider: RecoveryProvider): StreamFraming {
+  return { observer: () => new StreamingProgressObserver(provider), dropsPartialLine: false };
 }
 interface Delivery<T> {
   readonly value: T;
@@ -78,7 +87,7 @@ export function safeEvidence(
   return {
     finishReason:
       evidence.finishReason &&
-      ['stop', 'length', 'tool_calls', 'content_filter'].includes(evidence.finishReason)
+      ['stop', 'length', 'tool_calls', 'content_filter', 'refusal'].includes(evidence.finishReason)
         ? evidence.finishReason
         : null,
     usage: evidence.usage,

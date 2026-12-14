@@ -56,6 +56,7 @@ export class NullTracer {
    * @param _tools - The tools available to the LLM, if any
    * @param _correlationId - UUID string that is copied from cause-to-effect for tracing events
    * @param _source - The source of the event
+   * @param _metadata - Facts about the request
    */
   recordLlmCall(
     _model: string,
@@ -63,7 +64,8 @@ export class NullTracer {
     _temperature?: number,
     _tools?: Record<string, unknown>[],
     _correlationId?: string,
-    _source?: string
+    _source?: string,
+    _metadata?: Record<string, unknown>
   ): void {
     // Do nothing
   }

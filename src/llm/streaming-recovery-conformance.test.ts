@@ -66,7 +66,7 @@ const providers: readonly Provider[] = [
   {
     name: 'openai',
     path: '/chat/completions',
-    gateway: (url) => new OpenAIGateway('credential-secret', url),
+    gateway: (url) => new OpenAIGateway('credential-secret', url, { api: 'chat_completions' }),
     frame: (delta, done = false, finish = 'stop') =>
       `data: ${JSON.stringify({ id: 'provider-response', model: 'reported', choices: [{ delta, finish_reason: done ? finish : null }], usage: done ? { prompt_tokens: 2, completion_tokens: 3, total_tokens: 5 } : undefined })}\n\n`,
     end: 'data: [DONE]\n\n',
@@ -1594,12 +1594,12 @@ for (const provider of providers) {
           Array(fixture.recovery ? 4 : 2).fill(`${url}${provider.path}`)
         );
         for (const request of requests) {
-          const body: unknown = JSON.parse(request.toString());
-          expect(body).toMatchObject(
-            provider.name === 'ollama'
-              ? { options: { temperature: fixture.expected } }
-              : { temperature: fixture.expected }
-          );
+          const body = JSON.parse(request.toString()) as {
+            temperature?: number;
+            options?: { temperature?: number };
+          };
+          const sampling = provider.name === 'ollama' ? body.options : body;
+          expect(sampling?.temperature).toBe(fixture.expected);
         }
         const followUp = requests.at(-1);
         assert(followUp);
@@ -1766,7 +1766,7 @@ for (const provider of providers) {
       session.dispose();
       session = new ChatSession(new LlmBroker('gpt-4o', provider.gateway(url)), {
         systemPrompt: 'system-secret',
-        maxContext: 35,
+        maxContext: 53,
         tools: [counterTool(calls)],
         tokenizerGateway: {
           encode: (text) => Array.from(text, (_, index) => index),
@@ -1914,7 +1914,7 @@ for (const provider of providers) {
         expect(session.getMessages()[3].content).toBe(JSON.stringify('counted'));
         expect(sized).toEqual(
           outcome === 'success'
-            ? ['system-secret', 'query', JSON.stringify('counted'), 'answer']
+            ? ['system-secret', 'query', 'counter{"value":7}', JSON.stringify('counted'), 'answer']
             : ['system-secret', 'query']
         );
         const starts = events.filter((event) => event.type === 'attempt_started');

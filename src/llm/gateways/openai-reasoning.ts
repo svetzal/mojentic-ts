@@ -10,17 +10,11 @@ export function toOpenAIEffort(effort: ReasoningEffort): string {
   return effort === 'disabled' ? 'none' : effort;
 }
 
-/** The first control or message that OpenAI cannot express, or undefined. */
+/** The first control or message that neither OpenAI API can express, or undefined. */
 export function openAIReasoningError(
   messages: readonly LlmMessage[],
   config?: CompletionConfig
 ): ValidationError | undefined {
-  if (config?.retainReasoning) {
-    return new ValidationError(
-      'OpenAI Chat Completions does not support retainReasoning',
-      'retainReasoning'
-    );
-  }
   if (config?.reasoningEffort === 'enabled') {
     return new ValidationError(
       'OpenAI has no native equivalent of reasoningEffort "enabled"; select a named level',

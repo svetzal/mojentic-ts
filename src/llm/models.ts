@@ -2,6 +2,8 @@
  * Core data models for LLM interactions
  */
 
+import type { NativeItems } from './native-items';
+
 /**
  * Role of a message in a conversation
  */
@@ -41,6 +43,11 @@ export interface ToolCall {
 export interface LlmMessage {
   /** Native assistant reasoning, separate from visible content and tool results. */
   thinking?: string;
+  /**
+   * The provider's own items for this assistant message. The gateway that wrote them sends them in
+   * place of `content` and `tool_calls`, so remove them when you edit either field.
+   */
+  nativeItems?: NativeItems;
   role: MessageRole;
   content: string | ContentItem[];
   name?: string;
@@ -97,7 +104,9 @@ export type ReasoningEffort = 'disabled' | 'enabled' | 'low' | 'medium' | 'high'
 export interface CompletionConfig {
   /**
    * Retain completed native tool-turn reasoning in the caller's message array, even after later failure.
-   * Defaults off. Selected profiles validate history support; OpenAI rejects true before dispatch.
+   * Defaults off. Selected profiles validate history support. OpenAI's Responses API accepts it, and
+   * its Chat Completions API rejects true before dispatch. The native items of a Responses tool loop
+   * are always returned to the API, whatever this setting is.
    */
   retainReasoning?: boolean;
   /** Opt-in recovery for a single completion (including streaming). Omit for legacy behavior. */
@@ -137,7 +146,8 @@ export interface CompletionConfig {
  * The named values are the common OpenAI-compatible reasons. Providers may report others
  * (for example Ollama's `load`), which pass through unchanged.
  */
-export type FinishReason = 'stop' | 'length' | 'tool_calls' | 'content_filter' | (string & {});
+export type FinishReason =
+  'stop' | 'length' | 'tool_calls' | 'content_filter' | 'refusal' | (string & {});
 
 /**
  * Token usage as reported by the provider. Never estimated.
@@ -152,13 +162,16 @@ export interface CompletionUsage {
  * Response from an LLM gateway
  */
 export interface GatewayResponse {
-  content: string;
+  /** Visible text, or null when the provider returned no message. */
+  content: string | null;
   toolCalls?: ToolCall[];
   finishReason?: FinishReason;
   usage?: CompletionUsage;
   /** Model name the provider reported, which can differ from the requested model. */
   model?: string;
   thinking?: string;
+  /** The provider's own output items. Copy them to the assistant message that you keep. */
+  nativeItems?: NativeItems;
   /** Other provider-reported response fields, such as response ids or timings. */
   metadata?: Record<string, unknown>;
 }
@@ -175,6 +188,8 @@ export interface StreamChunk {
   evidence?: import('./stream-events').CompletionEvidence;
   content?: string;
   toolCalls?: ToolCall[];
+  /** The provider's own output items, on the terminal chunk only. */
+  nativeItems?: NativeItems;
   finishReason?: FinishReason;
   done: boolean;
 }

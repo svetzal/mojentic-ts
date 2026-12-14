@@ -4,6 +4,7 @@ import { TimeoutSignalGateway } from '../timeout-signal-gateway';
 import { readContextWindow } from './model-context-transport';
 import { ModelContextWindow, parseOMLXContextWindow } from '../model-context';
 import { recoverStreamChunks, recoverStreamEvents } from '../streaming-recovery';
+import { streamParser } from '../streaming-recovery-protocol';
 /**
  * oMLX gateway: chat completions, streaming, model loading and embeddings against an oMLX server.
  *
@@ -352,7 +353,7 @@ export class OMLXGateway implements LlmGateway {
         this.headers(true),
         { ...this.buildRequestBody(model, messages, config, tools), stream: true },
         config.recovery,
-        parseOMLXStreamLine
+        () => streamParser('omlx', parseOMLXStreamLine)
       );
       return;
     }

@@ -3,6 +3,7 @@ import { StreamTiming } from '../stream-timing';
 import { readContextWindow } from './model-context-transport';
 import { ModelContextWindow, parseOllamaContextWindow } from '../model-context';
 import { recoverStreamChunks, recoverStreamEvents } from '../streaming-recovery';
+import { streamParser } from '../streaming-recovery-protocol';
 import { z } from 'zod';
 /**
  * Ollama gateway implementation
@@ -372,7 +373,7 @@ export class OllamaGateway implements LlmGateway {
         { 'Content-Type': 'application/json' },
         { ...this.buildRequestBody(model, messages, config, tools), stream: true },
         config.recovery,
-        parseOllamaStreamLine
+        () => streamParser('ollama', parseOllamaStreamLine)
       );
       return;
     }

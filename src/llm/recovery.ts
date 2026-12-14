@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { Err, Ok, Result, MojenticError } from '../error';
 import { GatewayResponse } from './models';
 import { StreamEventError } from './stream-events';
+import { completionEvidenceOf, incompleteCompletion } from './completion-evidence';
 import { observeCompletionPrefix } from './recovery-progress';
 import { CompletionTransportGateway, CompletionTransportResponse } from './recovery-transport';
 
@@ -411,7 +412,8 @@ async function execute(
   policy: RecoveryOptions,
   signal: AbortSignal,
   decode: (json: unknown, headers: Headers) => GatewayResponse,
-  structured: boolean
+  structured: boolean,
+  observe: (bytes: Uint8Array) => SemanticProgress
 ): Promise<GatewayResponse | undefined> {
   try {
     // No connection-phase claim; the transport sends exactly once per engine attempt.
@@ -433,7 +435,7 @@ async function execute(
             state.progress = Object.freeze({
               ...state.progress,
               rawBytes: state.bytes.length,
-              observed: observeCompletionPrefix(state.bytes),
+              observed: observe(state.bytes),
             });
           }
         } finally {
@@ -468,23 +470,27 @@ async function execute(
     state.phase = 'decoding';
     state.category = 'protocol';
     const json: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(state.bytes));
-    if (typeof json === 'object' && json !== null && 'error' in json) {
+    // A successful Responses body has `error: null`.
+    if (typeof json === 'object' && json !== null && 'error' in json && json.error !== null) {
       state.category = 'provider_response';
       return undefined;
     }
     const result = decode(json, state.response.headers);
     if (result.finishReason === 'length') {
-      state.responseEvidence = {
-        finishReason: 'length',
-        usage: result.usage ?? null,
-        providerModel: result.model ?? null,
-        metadata: result.metadata ?? null,
-      };
+      state.responseEvidence = completionEvidenceOf(result);
       throw new StreamEventError('incomplete_completion', 'Provider reached the output limit', {
         evidence: state.responseEvidence,
       });
     }
-    if (structured && (result.toolCalls?.length ?? 0) === 0) JSON.parse(result.content);
+    if (structured && (result.toolCalls?.length ?? 0) === 0) {
+      try {
+        JSON.parse(result.content ?? '');
+      } catch (cause) {
+        if ((result.finishReason ?? 'stop') === 'stop') throw cause;
+        state.responseEvidence = completionEvidenceOf(result);
+        throw incompleteCompletion(state.responseEvidence);
+      }
+    }
     return result;
   } catch (cause) {
     state.cause = cause;
@@ -546,7 +552,8 @@ export async function recoverCompletion(
       policy: RecoveryOptions,
       sensitive: (value: string) => boolean
     ) => Promise<GatewayResponse | undefined>;
-  }
+  },
+  observe: (bytes: Uint8Array) => SemanticProgress = observeCompletionPrefix
 ): Promise<Result<GatewayResponse, Error>> {
   const policy: RecoveryOptions = Object.freeze({
     ...options,
@@ -684,7 +691,7 @@ export async function recoverCompletion(
     emit('attempt_started');
     const result = streaming
       ? await streaming.execute(state, body, frozenHeaders, signal, policy, sensitive)
-      : await execute(state, url, frozenHeaders, body, policy, signal, decode, structured);
+      : await execute(state, url, frozenHeaders, body, policy, signal, decode, structured, observe);
     if (result && !signal.aborted) {
       if (!streaming)
         state.progress = Object.freeze({ ...state.progress, delivered: state.progress.observed });

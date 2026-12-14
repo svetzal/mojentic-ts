@@ -6,7 +6,7 @@ describe('recovery capability endpoint evidence', () => {
   describe.each([
     [
       'OpenAI',
-      new OpenAIGateway('test'),
+      new OpenAIGateway('test', undefined, { api: 'chat_completions' }),
       '/v1/chat/completions',
       'https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create',
     ],

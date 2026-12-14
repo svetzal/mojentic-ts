@@ -79,6 +79,7 @@ export class TracerSystem {
    * @param tools - The tools available to the LLM, if any
    * @param correlationId - UUID string that is copied from cause-to-effect for tracing events
    * @param source - The source of the event
+   * @param metadata - Facts about the request, such as the OpenAI API under `api`
    */
   recordLlmCall(
     model: string,
@@ -86,7 +87,8 @@ export class TracerSystem {
     temperature: number = 1.0,
     tools?: Record<string, unknown>[],
     correlationId?: string,
-    source?: string
+    source?: string,
+    metadata?: Record<string, unknown>
   ): void {
     if (!this._enabled) {
       return;
@@ -98,7 +100,8 @@ export class TracerSystem {
       temperature,
       tools,
       correlationId,
-      source
+      source,
+      metadata
     );
     this.eventStore.store(event);
   }

@@ -9,10 +9,15 @@ import { Result } from '../error';
 import { LlmStreamEvent } from './stream-events';
 import { CompletionRecoveryCapabilities } from './recovery-capabilities';
 
+/** An OpenAI completion API. Chat Completions is the legacy one. */
+export type CompletionApi = 'responses' | 'chat_completions';
+
 /**
  * Interface for LLM gateway implementations
  */
 export interface LlmGateway {
+  /** The OpenAI API that completions use. Trace events record it under the metadata key `api`. */
+  readonly completionApi?: CompletionApi;
   /** Capabilities for opt-in completion recovery, when implemented. */
   readonly recoveryCapabilities?: CompletionRecoveryCapabilities;
   /**

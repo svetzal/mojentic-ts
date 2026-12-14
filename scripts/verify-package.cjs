@@ -15,6 +15,9 @@ const { tmpdir } = require('node:os');
 const { join, resolve } = require('node:path');
 const { spawnSync } = require('node:child_process');
 
+/** These contracts verify Chat Completions, which callers must select. */
+const CHAT = { api: 'chat_completions' };
+
 function run(command, args, cwd) {
   const result = spawnSync(command, args, {
     cwd,
@@ -249,11 +252,68 @@ async function verify(consumer) {
       stream_options: { include_usage: true },
     });
 
-    replies = [{ body: answer }];
-    await new api.OpenAIGateway('package-test-key', `${host}/v1`).generate('gpt-4o', messages, {
-      temperature: 0,
-      maxTokens: 19,
+    const call = {
+      type: 'function_call',
+      call_id: 'call-1',
+      name: 'lookup',
+      arguments: '{"account":1153}',
+    };
+    const nativeItems = [
+      { type: 'reasoning', id: 'rs-1', encrypted_content: 'sealed', summary: [] },
+      call,
+    ];
+    const answerItem = { type: 'message', content: [{ type: 'output_text', text: 'verified' }] };
+    replies = [nativeItems, [answerItem]].map((output) => ({
+      body: JSON.stringify({ status: 'completed', error: null, output }),
+    }));
+    const lookup = {
+      name: () => 'lookup',
+      matches: (name) => name === 'lookup',
+      descriptor: () => ({
+        type: 'function',
+        function: { name: 'lookup', description: 'Looks up', parameters: { type: 'object' } },
+      }),
+      run: async () => api.Ok(48211),
+    };
+    assert.deepEqual(
+      await new api.LlmBroker(
+        'gpt-6.2-sol',
+        new api.OpenAIGateway('package-test-key', `${host}/v1`)
+      ).generate(messages, [lookup]),
+      { ok: true, value: 'verified' }
+    );
+    assert.deepEqual(
+      records.slice(-2).map((record) => record.url),
+      ['/v1/responses', '/v1/responses']
+    );
+    assert.deepEqual(JSON.parse(records.at(-1).body), {
+      model: 'gpt-6.2-sol',
+      input: [
+        ...messages,
+        ...nativeItems,
+        { type: 'function_call_output', call_id: 'call-1', output: '48211' },
+      ],
+      store: false,
+      tools: [
+        {
+          type: 'function',
+          name: 'lookup',
+          description: 'Looks up',
+          parameters: { type: 'object' },
+          strict: false,
+        },
+      ],
     });
+
+    replies = [{ body: answer }];
+    await new api.OpenAIGateway('package-test-key', `${host}/v1`, CHAT).generate(
+      'gpt-4o',
+      messages,
+      {
+        temperature: 0,
+        maxTokens: 19,
+      }
+    );
     assert.deepEqual(JSON.parse(records.at(-1).body), {
       model: 'gpt-4o',
       messages,
@@ -312,12 +372,12 @@ async function verify(consumer) {
       {
         name: 'openai',
         model: 'gpt-4o',
-        gateway: new api.OpenAIGateway('fixture-key', `${host}/v1`),
+        gateway: new api.OpenAIGateway('fixture-key', `${host}/v1`, CHAT),
       },
       {
         name: 'openai-fixed',
         model: 'o3',
-        gateway: new api.OpenAIGateway('fixture-key', `${host}/v1`),
+        gateway: new api.OpenAIGateway('fixture-key', `${host}/v1`, CHAT),
       },
       { name: 'omlx', model: 'qwen', gateway },
       { name: 'ollama', model: 'qwen', gateway: new api.OllamaGateway(host) },
@@ -435,7 +495,7 @@ async function verify(consumer) {
           ? new api.OllamaGateway(host)
           : provider === 'omlx'
             ? gateway
-            : new api.OpenAIGateway('fixture-key', `${host}/v1`);
+            : new api.OpenAIGateway('fixture-key', `${host}/v1`, CHAT);
         for (const route of ['ordinary', 'structured', 'legacy stream', 'event stream']) {
           const streaming = route.endsWith('stream');
           for (const recovery of [undefined, {}]) {

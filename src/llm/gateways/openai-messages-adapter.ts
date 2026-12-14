@@ -124,7 +124,7 @@ function adaptUserContent(message: LlmMessage): string | OpenAIContentPart[] {
   return message.content.flatMap(toContentParts);
 }
 
-function isImageItem(item: ContentItem): boolean {
+export function isImageItem(item: ContentItem): boolean {
   return item.type === 'image_url' && Boolean(item.image_url?.url);
 }
 
@@ -152,7 +152,7 @@ function toContentParts(item: ContentItem): OpenAIContentPart[] {
  * file path: it is read and encoded as a base64 data URI. A file that cannot be
  * read is logged and gives null, so the image is skipped.
  */
-function resolveImageUrl(url: string): string | null {
+export function resolveImageUrl(url: string): string | null {
   if (isDataUri(url) || isHttpUrl(url)) {
     return url;
   }
@@ -177,7 +177,7 @@ function isHttpUrl(url: string): boolean {
 /**
  * Get text content from a message with array content.
  */
-function getTextFromContent(message: LlmMessage): string {
+export function getTextFromContent(message: LlmMessage): string {
   if (typeof message.content === 'string') {
     return message.content;
   }

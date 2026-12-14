@@ -3,6 +3,7 @@
  */
 
 export * from './models';
+export type { NativeItems } from './native-items';
 export * from './gateway';
 export * from './stream-events';
 export * from './broker';

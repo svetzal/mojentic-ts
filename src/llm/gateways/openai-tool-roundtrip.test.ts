@@ -77,7 +77,9 @@ describe('OpenAI tool round-trip integration', () => {
   beforeEach(() => {
     mockFetch.mockClear();
     capturedRequests = [];
-    gateway = new OpenAIGateway('test-api-key', 'https://api.openai.com/v1');
+    gateway = new OpenAIGateway('test-api-key', 'https://api.openai.com/v1', {
+      api: 'chat_completions',
+    });
     broker = new LlmBroker('gpt-4o-2024-08-06', gateway);
 
     mockFetch.mockImplementation(async (url: string, options: { body: string }) => {

@@ -15,7 +15,9 @@ describe('OpenAIGateway', () => {
 
   beforeEach(() => {
     mockFetch.mockClear();
-    gateway = new OpenAIGateway('test-api-key', 'https://api.openai.com/v1');
+    gateway = new OpenAIGateway('test-api-key', 'https://api.openai.com/v1', {
+      api: 'chat_completions',
+    });
   });
 
   describe('constructor', () => {

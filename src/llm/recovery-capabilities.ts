@@ -57,8 +57,54 @@ function capabilities(endpoint: string, documentation: string): CompletionRecove
   });
 }
 
+const RESPONSES_DOCUMENTATION = 'https://developers.openai.com/api/';
+
+function responsesEvidence(page: string, basis: string): RecoveryCapabilityEvidence {
+  return Object.freeze({
+    endpoint: '/v1/responses',
+    documentation: `${RESPONSES_DOCUMENTATION}${page}`,
+    inspectedOn: '2026-12-14',
+    basis,
+  });
+}
+
+/** Read from the Responses documentation, for the stateless requests that the gateway sends. */
+const openaiResponses: CompletionRecoveryCapabilities = Object.freeze({
+  clientAbort: 'supported',
+  requestCancellation: 'unsupported',
+  requestStatus: 'unsupported',
+  idempotency: 'unsupported',
+  exactAttemptTermination: 'unknown',
+  remoteTerminationEvidence: 'none',
+  streamingRecovery: 'supported',
+  evidence: Object.freeze({
+    clientAbort: responsesEvidence(
+      'docs/guides/background',
+      'The background guide says to close the connection to cancel a synchronous response, which is the only kind the gateway creates. It does not say when inference stops.'
+    ),
+    requestCancellation: responsesEvidence(
+      'reference/resources/responses/methods/cancel',
+      'The cancel operation accepts only responses created with background set to true. The gateway never sets it.'
+    ),
+    requestStatus: responsesEvidence(
+      'reference/resources/responses/methods/retrieve',
+      'Retrieval needs the ID of a stored or background response. The gateway sends store: false without background, so a request with an unknown outcome has nothing to retrieve.'
+    ),
+    idempotency: responsesEvidence(
+      'reference/resources/responses/methods/create',
+      'The create reference describes no idempotency key or other facility for replaying this POST.'
+    ),
+    exactAttemptTermination: responsesEvidence(
+      'reference/resources/responses/methods/create',
+      'The documentation does not prove termination of one exact wire attempt. Closing the connection is not that evidence.'
+    ),
+  }),
+});
+
 /** Maintained completion endpoints; custom hosts can have different facilities. */
 export const providerRecoveryCapabilities = Object.freeze({
+  openaiResponses,
+  /** OpenAI Chat Completions. */
   openai: capabilities(
     '/v1/chat/completions',
     'https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create'

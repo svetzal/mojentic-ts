@@ -37,7 +37,7 @@ async function boundary(run) {
 function gateway(api, provider, host) {
   if (provider === 'ollama') return new api.OllamaGateway(host);
   if (provider === 'omlx') return new api.OMLXGateway(host);
-  return new api.OpenAIGateway('contract-key', host);
+  return new api.OpenAIGateway('contract-key', host, { api: 'chat_completions' });
 }
 function configFor(api, retain, recovery) {
   return {

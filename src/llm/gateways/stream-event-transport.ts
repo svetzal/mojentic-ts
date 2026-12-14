@@ -1,4 +1,5 @@
 import { StreamTiming } from '../stream-timing';
+import { incompleteCompletion } from '../completion-evidence';
 /**
  * HTTP transport for single-turn streams of {@link LlmStreamEvent}.
  *
@@ -28,6 +29,8 @@ export interface StreamRequest {
   readonly url: string;
   readonly headers: Record<string, string>;
   readonly body: unknown;
+  /** Drop a last line that has no newline, because the protocol counts only complete lines. */
+  readonly dropsPartialLine?: boolean;
 }
 
 const NO_EVIDENCE: CompletionEvidence = {
@@ -72,11 +75,7 @@ export function finish(
   const terminal: LlmStreamEvent =
     evidence.finishReason === 'stop'
       ? { type: 'completed', metadata: evidence }
-      : failure(
-          'incomplete_completion',
-          `Completion ended with finish reason ${evidence.finishReason ?? '(none reported)'}`,
-          evidence
-        );
+      : { type: 'error', error: incompleteCompletion(evidence) };
   return { events: [...events, terminal], evidence };
 }
 
@@ -167,7 +166,7 @@ async function* requestCompletionEvents(
 
       const text = buffer + decoder.decode(chunk.value, { stream: !chunk.done });
       const lines = text.split('\n');
-      buffer = chunk.done ? '' : (lines.pop() ?? '');
+      buffer = chunk.done && !request.dropsPartialLine ? '' : (lines.pop() ?? '');
 
       for (const line of lines) {
         if (callerSignal?.aborted) {

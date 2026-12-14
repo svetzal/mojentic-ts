@@ -286,7 +286,8 @@ describe('model context metadata over HTTP', () => {
     ],
     [
       'OpenAI',
-      (url: string): LlmGateway => new OpenAIGateway('key', url + '/v1'),
+      (url: string): LlmGateway =>
+        new OpenAIGateway('key', url + '/v1', { api: 'chat_completions' }),
       {},
       chat,
       '{"model":"Qwen3.8-27B-MLX-8bit","messages":[{"role":"user","content":"hi"}],"temperature":0,"max_tokens":17}',
@@ -328,7 +329,7 @@ describe('model context metadata over HTTP', () => {
 
   it('keeps the chat output limit for an unregistered model after its context lookup', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const gateway = new OpenAIGateway('key', host + '/v1');
+    const gateway = new OpenAIGateway('key', host + '/v1', { api: 'chat_completions' });
     body = JSON.stringify(chat);
     await gateway.generate('o3-future', [Message.user('hi')], { maxTokens: 17 });
 

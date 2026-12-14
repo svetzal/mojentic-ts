@@ -16,12 +16,12 @@ import { LlmStreamEvent, StreamEventError } from './stream-events';
 import { LineParser } from './gateways/stream-event-transport';
 import {
   add,
+  defaultFraming,
   eventStreamParser,
   NO_EVIDENCE,
   Parser,
   safeEvidence,
-  StreamingProgressObserver,
-  streamParser,
+  StreamFraming,
   zero,
 } from './streaming-recovery-protocol';
 const transport = new CompletionTransportGateway();
@@ -50,6 +50,7 @@ async function* recoverStream<T>(
   options: RecoveryOptions,
   parser: () => Parser<T>,
   timing: StreamTiming,
+  framing: StreamFraming,
   failure: (error: Error, sensitive: (value: string) => boolean) => T
 ): AsyncGenerator<T> {
   const controller = new AbortController();
@@ -84,7 +85,7 @@ async function* recoverStream<T>(
     let frameIndex = 0;
     let captureIndex = 0;
     const chunks: Uint8Array[] = [];
-    const observer = new StreamingProgressObserver(provider);
+    const observer = framing.observer();
     let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
     const capture = async (event: RecoveryWireEvent): Promise<void> => {
       try {
@@ -112,6 +113,8 @@ async function* recoverStream<T>(
       const timingDecoder = new TextDecoder();
       let timingBuffer = '';
       let buffer = '';
+      /** The end of the body also ends the last line, unless the protocol needs a newline. */
+      const endsLine = (done: boolean): boolean => done && !framing.dropsPartialLine;
       for (;;) {
         if (state.response.ok) state.category = 'transport';
         state.phase = 'streaming';
@@ -127,7 +130,7 @@ async function* recoverStream<T>(
         if (state.response.ok) {
           timingBuffer += timingDecoder.decode(value, { stream: !done });
           const receivedLines = timingBuffer.split('\n');
-          timingBuffer = done ? '' : (receivedLines.pop() ?? '');
+          timingBuffer = endsLine(done) ? '' : (receivedLines.pop() ?? '');
           for (const line of receivedLines) timing.observe(line);
         }
         await capture({
@@ -147,7 +150,7 @@ async function* recoverStream<T>(
         state.phase = 'decoding';
         buffer += decoder.decode(value, { stream: !done });
         const lines = buffer.split('\n');
-        buffer = done ? '' : (lines.pop() ?? '');
+        buffer = endsLine(done) ? '' : (lines.pop() ?? '');
         for (const line of lines) {
           if (attemptSignal.aborted) throw attemptSignal.reason;
           const frame = decode.parse(line);
@@ -342,7 +345,8 @@ export async function* recoverStreamEvents(
   headers: Headers | Record<string, string>,
   payload: object,
   options: RecoveryOptions,
-  parseLine: LineParser
+  parseLine: LineParser,
+  framing = defaultFraming(provider)
 ): AsyncGenerator<LlmStreamEvent> {
   const timing = new StreamTiming();
   for await (const event of recoverStream<LlmStreamEvent>(
@@ -353,6 +357,7 @@ export async function* recoverStreamEvents(
     options,
     () => eventStreamParser(provider, parseLine),
     timing,
+    framing,
     (error, sensitive) => ({
       type: 'error',
       error: new StreamEventError(
@@ -385,7 +390,8 @@ export async function* recoverStreamChunks(
   headers: Headers | Record<string, string>,
   payload: object,
   options: RecoveryOptions,
-  parseLine: LineParser
+  parser: () => Parser<Result<StreamChunk, Error>>,
+  framing = defaultFraming(provider)
 ): AsyncGenerator<Result<StreamChunk, Error>> {
   const timing = new StreamTiming();
   for await (const result of recoverStream(
@@ -394,8 +400,9 @@ export async function* recoverStreamChunks(
     headers,
     payload,
     options,
-    () => streamParser(provider, parseLine),
+    parser,
     timing,
+    framing,
     (error, sensitive) =>
       Err(
         Object.assign(error, {

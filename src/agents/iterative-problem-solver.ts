@@ -14,6 +14,7 @@ export interface IterativeProblemSolverConfig {
   tools?: LlmTool[];
   maxIterations?: number;
   systemPrompt?: string;
+  /** Sampling temperature. When omitted, the provider uses its own default. */
   temperature?: number;
 }
 
@@ -54,7 +55,7 @@ export class IterativeProblemSolver {
       systemPrompt = 'You are a problem-solving assistant that can solve complex problems step by step. ' +
         'You analyze problems, break them down into smaller parts, and solve them systematically. ' +
         'If you cannot solve a problem completely in one step, you make progress and identify what to do next.',
-      temperature = 1.0,
+      temperature,
     } = config;
 
     this.maxIterations = maxIterations;

@@ -3,7 +3,8 @@
  */
 
 import { LlmBroker } from './broker';
-import { LlmMessage, MessageRole } from './models';
+import { CompletionConfig, LlmMessage, MessageRole } from './models';
+import { withoutNativeItems } from './native-items';
 import { LlmTool } from './tools';
 import { Tokenizer } from './gateways/tokenizer';
 import { TokenizerGateway } from './gateways/tokenizerGateway';
@@ -25,8 +26,14 @@ export interface ChatSessionConfig {
   tools?: LlmTool[];
   maxContext?: number;
   tokenizerGateway?: Tokenizer;
-  /** Sampling temperature; explicit zero is preserved. Defaults to 1.0 when omitted. */
+  /** Sampling temperature. When omitted, the provider uses its own default. */
   temperature?: number;
+  /**
+   * Keep each whole turn across later user turns: the model's reasoning, its tool calls and the
+   * tool results. Defaults to false, which keeps the text of each answer only. A provider can
+   * discard the reasoning after an earlier message is trimmed.
+   */
+  retainReasoning?: boolean;
 }
 
 /**
@@ -52,7 +59,8 @@ export class ChatSession {
   private readonly systemPrompt: string;
   private readonly tools?: LlmTool[];
   private readonly maxContext: number;
-  private readonly temperature: number;
+  private readonly temperature?: number;
+  private readonly retainReasoning: boolean;
   private readonly tokenizerGateway: Tokenizer;
 
   /**
@@ -66,7 +74,8 @@ export class ChatSession {
     this.systemPrompt = config.systemPrompt || 'You are a helpful assistant.';
     this.tools = config.tools;
     this.maxContext = config.maxContext || 32768;
-    this.temperature = config.temperature ?? 1.0;
+    this.temperature = config.temperature;
+    this.retainReasoning = config.retainReasoning ?? false;
     this.tokenizerGateway = config.tokenizerGateway || new TokenizerGateway();
 
     // Initialize with system prompt
@@ -99,28 +108,29 @@ export class ChatSession {
       content: query,
     });
 
-    // Generate response
-    const result = await this.llm.generate(this.messages as LlmMessage[], this.tools, {
-      temperature: this.temperature,
-      recovery,
-    });
+    let answer: LlmMessage | undefined;
+    try {
+      const result = await this.llm.generate(
+        this.messages as LlmMessage[],
+        this.tools,
+        this.completionConfig(recovery),
+        undefined,
+        (message) => {
+          answer = message;
+        }
+      );
 
-    // Recovery preserves tool history even when the final completion fails.
-    if (recovery) this.ensureAllMessagesAreSized();
-    if (!result.ok) {
-      throw result.error;
+      // Recovery preserves tool history even when the final completion fails.
+      if (recovery || this.retainReasoning) this.ensureAllMessagesAreSized();
+      if (!result.ok) {
+        throw result.error;
+      }
+      this.ensureAllMessagesAreSized();
+      this.insertAnswer(result.value, answer);
+      return result.value;
+    } finally {
+      this.forgetReasoning();
     }
-
-    // Ensure all messages have token counts
-    this.ensureAllMessagesAreSized();
-
-    // Add assistant response
-    this.insertMessage({
-      role: MessageRole.Assistant,
-      content: result.value,
-    });
-
-    return result.value;
   }
 
   /**
@@ -152,24 +162,49 @@ export class ChatSession {
     });
 
     const accumulated: string[] = [];
-    for await (const result of this.llm.generateStream(
-      this.messages as LlmMessage[],
-      { temperature: this.temperature, recovery },
-      this.tools
-    )) {
-      if (!isOk(result)) {
-        throw result.error;
+    let answer: LlmMessage | undefined;
+    try {
+      for await (const result of this.llm.generateStream(
+        this.messages as LlmMessage[],
+        this.completionConfig(recovery),
+        this.tools,
+        undefined,
+        (message) => {
+          answer = message;
+        }
+      )) {
+        if (!isOk(result)) {
+          throw result.error;
+        }
+        accumulated.push(result.value);
+        yield result.value;
       }
-      accumulated.push(result.value);
-      yield result.value;
+
+      this.ensureAllMessagesAreSized();
+      this.insertAnswer(accumulated.join(''), answer);
+    } finally {
+      this.forgetReasoning();
     }
+  }
 
-    this.ensureAllMessagesAreSized();
+  private completionConfig(recovery?: RecoveryOptions): CompletionConfig {
+    return {
+      temperature: this.temperature,
+      recovery,
+      ...(this.retainReasoning && { retainReasoning: true }),
+    };
+  }
 
-    this.insertMessage({
-      role: MessageRole.Assistant,
-      content: accumulated.join(''),
-    });
+  /** Record the answer: the provider's whole message when reasoning is kept, or its text only. */
+  private insertAnswer(text: string, answer?: LlmMessage): void {
+    this.insertMessage(
+      this.retainReasoning && answer ? answer : { role: MessageRole.Assistant, content: text }
+    );
+  }
+
+  /** Recovery leaves the messages of a tool loop in the history, with their native items. */
+  private forgetReasoning(): void {
+    if (!this.retainReasoning) this.messages = this.messages.map(withoutNativeItems);
   }
 
   /**
@@ -205,9 +240,15 @@ export class ChatSession {
 
     while (totalLength > this.maxContext && this.messages.length > 1) {
       // Remove the second message (keep system prompt at index 0)
-      const removed = this.messages.splice(1, 1)[0];
-      totalLength -= removed.tokenLength;
+      const removed = this.messages.splice(1, this.leadingExchangeLength());
+      totalLength -= removed.reduce((sum, msg) => sum + msg.tokenLength, 0);
     }
+  }
+
+  /** The oldest message and the tool results that answer it, which providers reject alone. */
+  private leadingExchangeLength(): number {
+    const next = this.messages.slice(2).findIndex((msg) => msg.role !== MessageRole.Tool);
+    return next === -1 ? this.messages.length - 1 : next + 1;
   }
 
   /**
@@ -217,12 +258,13 @@ export class ChatSession {
    * @returns Message with token length
    */
   private buildSizedMessage(message: LlmMessage): SizedLlmMessage {
-    if (!message.content || typeof message.content !== 'string') {
-      return { ...message, tokenLength: 0 };
-    }
-
-    const tokens = this.tokenizerGateway.encode(message.content);
-    return { ...message, tokenLength: tokens.length };
+    // Encrypted reasoning is not text, so its size says nothing about the tokens it uses.
+    const calls = (message.tool_calls ?? []).map(
+      ({ function: { name, arguments: json } }) => `${name}${json}`
+    );
+    const content = typeof message.content === 'string' ? message.content : '';
+    const text = [content, ...calls].join('');
+    return { ...message, tokenLength: text === '' ? 0 : this.tokenizerGateway.encode(text).length };
   }
 
   /**

@@ -49,7 +49,9 @@ describe('OpenAI configured sampling HTTP contract', () => {
     await new Promise<void>((resolve) => server.activate(0, '127.0.0.1', resolve));
     broker = new LlmBroker(
       'gpt-4o',
-      new OpenAIGateway('fixture-key', `http://127.0.0.1:${server.address().port}/v1`)
+      new OpenAIGateway('fixture-key', `http://127.0.0.1:${server.address().port}/v1`, {
+        api: 'chat_completions',
+      })
     );
   });
   afterAll(async () => {

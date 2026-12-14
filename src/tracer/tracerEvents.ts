@@ -129,16 +129,23 @@ export class LLMCallTracerEvent extends TracerEvent {
    */
   readonly tools?: Record<string, unknown>[];
 
+  /**
+   * Facts about the request, or null. An OpenAI gateway reports the API under `api`.
+   */
+  readonly metadata: Record<string, unknown> | null;
+
   constructor(
     model: string,
     messages: unknown[],
     temperature: number = 1.0,
     tools?: Record<string, unknown>[],
     correlationId?: string,
-    source?: string
+    source?: string,
+    metadata?: Record<string, unknown>
   ) {
     super(Date.now(), correlationId || randomUUID(), source);
     this.model = model;
+    this.metadata = metadata ?? null;
     this.messages = messages;
     this.temperature = temperature;
     this.tools = tools;

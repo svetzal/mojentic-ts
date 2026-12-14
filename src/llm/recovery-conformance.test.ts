@@ -81,7 +81,7 @@ const providers: Provider[] = [
   },
   {
     name: 'openai',
-    gateway: (url) => new OpenAIGateway('credential-secret', url),
+    gateway: (url) => new OpenAIGateway('credential-secret', url, { api: 'chat_completions' }),
     path: '/chat/completions',
     success: (content) => ({
       model: 'test',
@@ -1311,7 +1311,7 @@ describe.each(providers)('$name public HTTP recovery', (provider) => {
           ? new OllamaGateway(url)
           : provider.name === 'omlx'
             ? new OMLXGateway(url, `${uuid} server_error`)
-            : new OpenAIGateway(`${uuid} server_error`, url);
+            : new OpenAIGateway(`${uuid} server_error`, url, { api: 'chat_completions' });
       const error = failed(
         await new LlmBroker('gpt-4o', gateway).generateResponse(
           [Message.user(`${uuid} server_error`)],
@@ -1848,12 +1848,12 @@ describe.each(providers)('$name public HTTP recovery', (provider) => {
         Array(fixture.recovery ? 4 : 2).fill(provider.path)
       );
       for (const send of sends) {
-        const body: unknown = JSON.parse(send.bytes.toString());
-        expect(body).toMatchObject(
-          provider.name === 'ollama'
-            ? { options: { temperature: fixture.expected } }
-            : { temperature: fixture.expected }
-        );
+        const body = JSON.parse(send.bytes.toString()) as {
+          temperature?: number;
+          options?: { temperature?: number };
+        };
+        const sampling = provider.name === 'ollama' ? body.options : body;
+        expect(sampling?.temperature).toBe(fixture.expected);
       }
       const followUp = sends.at(-1);
       assert(followUp);

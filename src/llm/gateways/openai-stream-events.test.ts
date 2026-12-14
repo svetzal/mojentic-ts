@@ -88,7 +88,9 @@ describe('OpenAIGateway.generateStreamEvents', () => {
 
   beforeEach(() => {
     mockFetch.mockReset();
-    gateway = new OpenAIGateway('test-key', 'https://api.example.test/v1');
+    gateway = new OpenAIGateway('test-key', 'https://api.example.test/v1', {
+      api: 'chat_completions',
+    });
   });
 
   function events(): AsyncGenerator<LlmStreamEvent> {

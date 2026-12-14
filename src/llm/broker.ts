@@ -3,10 +3,18 @@
  */
 
 import { LlmGateway } from './gateway';
-import { LlmMessage, CompletionConfig, Message, ToolCall, GatewayResponse } from './models';
+import {
+  LlmMessage,
+  CompletionConfig,
+  Message,
+  ToolCall,
+  GatewayResponse,
+  StreamChunk,
+} from './models';
 import {
   LlmTool,
   SerialToolRunner,
+  ToolDescriptor,
   ToolCallExecution,
   ToolCallOutcome,
   ToolRunner,
@@ -16,6 +24,8 @@ import { LlmStreamEvent, StreamEventError, StreamEventsOptions } from './stream-
 import { Result, Ok, Err, isOk, ParseError, ToolError } from '../error';
 import { LlmResponseEvidence, TracerSystem } from '../tracer';
 import { RecoveryError, RecoveryPolicyError } from './recovery';
+import { completionEvidenceOf, incompleteCompletion } from './completion-evidence';
+import { withoutNativeItems } from './native-items';
 import { randomUUID } from 'crypto';
 
 /** Carry the provider-reported evidence from a gateway response. */
@@ -40,6 +50,25 @@ function terminalEvidenceOf(
     metadata: evidence?.metadata ?? undefined,
   };
 }
+
+/**
+ * The assistant message to keep for a response.
+ *
+ * It always has the native items, because without them a tool loop loses the model's reasoning
+ * and the provider does not report it.
+ */
+function assistantMessageOf(response: GatewayResponse, config?: CompletionConfig): LlmMessage {
+  const { content, toolCalls, finishReason, nativeItems } = response;
+  const isComplete = finishReason === 'stop' || finishReason === 'tool_calls';
+  const thinking = config?.retainReasoning && isComplete ? response.thinking : undefined;
+  return {
+    ...Message.assistant(content ?? '', toolCalls, thinking),
+    ...(nativeItems && { nativeItems }),
+  };
+}
+
+/** Receives the final assistant message of a call, with its native items. */
+export type AssistantMessageObserver = (message: LlmMessage) => void;
 
 /**
  * Main broker for LLM interactions with automatic tool execution and streaming support.
@@ -78,6 +107,65 @@ export class LlmBroker {
   ) {
     this.tracer = tracer;
     this.toolRunner = toolRunner ?? new SerialToolRunner();
+  }
+
+  /** The metadata that names the API on every trace event of this gateway. */
+  private apiMetadata(): Record<string, unknown> | undefined {
+    const { completionApi } = this.gateway;
+    return completionApi && { api: completionApi };
+  }
+
+  private traceCall(
+    source: string,
+    correlationId: string,
+    messages: readonly LlmMessage[],
+    config?: CompletionConfig,
+    tools?: readonly ToolDescriptor[]
+  ): void {
+    this.tracer?.recordLlmCall(
+      this.model,
+      messages.map(withoutNativeItems),
+      config?.temperature ?? 1.0,
+      tools as Record<string, unknown>[] | undefined,
+      correlationId,
+      source,
+      this.apiMetadata()
+    );
+  }
+
+  private traceResponse(
+    source: string,
+    correlationId: string,
+    startTime: number,
+    content: string | null,
+    toolCalls?: ToolCall[],
+    evidence?: LlmResponseEvidence
+  ): void {
+    this.tracer?.recordLlmResponse(
+      this.model,
+      content ?? '',
+      toolCalls,
+      Date.now() - startTime,
+      correlationId,
+      source,
+      { ...evidence, metadata: this.traceMetadata(evidence) }
+    );
+  }
+
+  private traceMetadata(evidence?: LlmResponseEvidence): Record<string, unknown> | undefined {
+    const api = this.apiMetadata();
+    return api ? { ...evidence?.metadata, ...api } : evidence?.metadata;
+  }
+
+  /**
+   * The error for a Responses completion that was refused, cut off or filtered.
+   *
+   * Other gateways return the text that they received, as they did before 4.0.
+   */
+  private unfinished(response: GatewayResponse): StreamEventError | undefined {
+    return this.gateway.completionApi === 'responses' && response.finishReason !== 'stop'
+      ? incompleteCompletion(completionEvidenceOf(response))
+      : undefined;
   }
 
   private async runToolBatch(
@@ -179,21 +267,11 @@ export class LlmBroker {
     const toolDescriptors = tools?.map((tool) => tool.descriptor());
     const corrId = correlationId || randomUUID();
     try {
-      // Record LLM call in tracer
-      if (this.tracer) {
-        this.tracer.recordLlmCall(
-          this.model,
-          messages,
-          config?.temperature ?? 1.0,
-          toolDescriptors as Record<string, unknown>[] | undefined,
-          corrId,
-          'LlmBroker.generateResponse'
-        );
-      }
+      const source = 'LlmBroker.generateResponse';
+      this.traceCall(source, corrId, messages, config, toolDescriptors);
 
       const startTime = Date.now();
       const result = await this.gateway.generate(this.model, messages, config, toolDescriptors);
-      const callDurationMs = Date.now() - startTime;
 
       if (!isOk(result)) {
         return result;
@@ -201,18 +279,14 @@ export class LlmBroker {
 
       const response = result.value;
 
-      // Record LLM response in tracer
-      if (this.tracer) {
-        this.tracer.recordLlmResponse(
-          this.model,
-          response.content,
-          response.toolCalls,
-          callDurationMs,
-          corrId,
-          'LlmBroker.generateResponse',
-          evidenceOf(response)
-        );
-      }
+      this.traceResponse(
+        source,
+        corrId,
+        startTime,
+        response.content,
+        response.toolCalls,
+        evidenceOf(response)
+      );
 
       return Ok(response);
     } catch (error) {
@@ -220,9 +294,9 @@ export class LlmBroker {
     }
   }
 
-  /** Generate text with automatic tool dispatch. Recovery retains tool messages in caller history. */
   /**
    * Generate a text completion from the LLM with automatic recursive tool execution.
+   * Recovery retains tool messages in caller history.
    *
    * When the LLM requests tool calls, this method automatically executes them and
    * recursively calls the LLM with the results until a final text response is obtained.
@@ -231,7 +305,9 @@ export class LlmBroker {
    * @param tools - Optional array of tools the LLM can call
    * @param config - Optional completion configuration (temperature, tokens, etc.)
    * @param correlationId - UUID for tracing related events
-   * @returns Result containing the final text response or an error
+   * @param onAssistantMessage - Receives the final assistant message, with its native items
+   * @returns Result containing the final text response or an error. A Responses completion that
+   *   was refused, cut off or filtered is a StreamEventError with the reason `incomplete_completion`
    *
    * @example
    * ```typescript
@@ -250,7 +326,8 @@ export class LlmBroker {
     messages: LlmMessage[],
     tools?: LlmTool[],
     config?: CompletionConfig,
-    correlationId?: string
+    correlationId?: string,
+    onAssistantMessage?: AssistantMessageObserver
   ): Promise<Result<string, Error>> {
     try {
       // Recovery or native retention keeps completed tool history after later failures.
@@ -271,22 +348,13 @@ export class LlmBroker {
 
         // If no tool calls, we're done
         if (!response.toolCalls || response.toolCalls.length === 0) {
-          return Ok(response.content);
+          const unfinished = this.unfinished(response);
+          if (unfinished) return Err(unfinished);
+          onAssistantMessage?.(assistantMessageOf(response, config));
+          return Ok(response.content ?? '');
         }
 
-        // Add assistant message with tool calls
-        currentMessages.push(
-          Message.assistant(
-            response.content || '',
-            response.toolCalls,
-            config?.retainReasoning &&
-              (response.finishReason === 'stop' || response.finishReason === 'tool_calls')
-              ? response.thinking
-              : undefined
-          )
-        );
-
-        // Execute tools
+        // Without tools there are no results, so the calls must not enter the history.
         if (!tools) {
           return Err(new ToolError('LLM requested tool calls but no tools provided'));
         }
@@ -297,7 +365,7 @@ export class LlmBroker {
           corrId,
           'LlmBroker.generate'
         );
-        currentMessages.push(...toolMessages);
+        currentMessages.push(assistantMessageOf(response, config), ...toolMessages);
 
         iterations++;
       }
@@ -362,21 +430,11 @@ export class LlmBroker {
         },
       };
 
-      // Record LLM call in tracer
-      if (this.tracer) {
-        this.tracer.recordLlmCall(
-          this.model,
-          messages,
-          config?.temperature ?? 1.0,
-          undefined,
-          corrId,
-          'LlmBroker.generateObject'
-        );
-      }
+      const source = 'LlmBroker.generateObject';
+      this.traceCall(source, corrId, messages, config);
 
       const startTime = Date.now();
       const result = await this.gateway.generate(this.model, messages, objectConfig);
-      const callDurationMs = Date.now() - startTime;
 
       if (!isOk(result)) {
         return result;
@@ -384,21 +442,19 @@ export class LlmBroker {
 
       const response = result.value;
 
-      // Record LLM response in tracer
-      if (this.tracer) {
-        this.tracer.recordLlmResponse(
-          this.model,
-          response.content,
-          undefined,
-          callDurationMs,
-          corrId,
-          'LlmBroker.generateObject',
-          evidenceOf(response)
-        );
-      }
+      this.traceResponse(
+        source,
+        corrId,
+        startTime,
+        response.content,
+        undefined,
+        evidenceOf(response)
+      );
 
+      const unfinished = this.unfinished(response);
+      if (unfinished) return Err(unfinished);
       try {
-        const parsed = JSON.parse(response.content) as T;
+        const parsed = JSON.parse(response.content ?? '') as T;
         return Ok(parsed);
       } catch (parseError) {
         return Err(
@@ -428,6 +484,7 @@ export class LlmBroker {
    * @param config - Optional completion configuration
    * @param tools - Optional array of tools the LLM can call
    * @param correlationId - UUID for tracing related events
+   * @param onAssistantMessage - Receives the final assistant message, with its native items
    * @yields Result containing content chunks or errors
    *
    * @example
@@ -447,12 +504,20 @@ export class LlmBroker {
     messages: LlmMessage[],
     config?: CompletionConfig,
     tools?: LlmTool[],
-    correlationId?: string
+    correlationId?: string,
+    onAssistantMessage?: AssistantMessageObserver
   ): AsyncGenerator<Result<string, Error>> {
     const maxToolIterations =
       config?.maxToolIterations === null ? Infinity : (config?.maxToolIterations ?? 10);
     const corrId = correlationId || randomUUID();
-    yield* this.generateStreamWithTools(messages, config, tools, corrId, maxToolIterations);
+    yield* this.generateStreamWithTools(
+      messages,
+      config,
+      tools,
+      corrId,
+      maxToolIterations,
+      onAssistantMessage
+    );
   }
 
   private async *generateStreamWithTools(
@@ -460,7 +525,8 @@ export class LlmBroker {
     config: CompletionConfig | undefined,
     tools: LlmTool[] | undefined,
     corrId: string,
-    iterationsRemaining: number
+    iterationsRemaining: number,
+    onAssistantMessage?: AssistantMessageObserver
   ): AsyncGenerator<Result<string, Error>> {
     const maxToolIterations =
       config?.maxToolIterations === null ? Infinity : (config?.maxToolIterations ?? 10);
@@ -476,18 +542,20 @@ export class LlmBroker {
     let accumulatedReasoning: string | undefined;
     let reasoningComplete = true;
     const accumulatedToolCalls: ToolCall[] = [];
-
-    // Record LLM call in tracer
-    if (this.tracer) {
-      this.tracer.recordLlmCall(
-        this.model,
-        currentMessages,
-        config?.temperature ?? 1.0,
-        toolDescriptors as Record<string, unknown>[] | undefined,
-        corrId,
-        'LlmBroker.generateStream'
+    const assistantMessage = ({ finishReason, nativeItems }: StreamChunk): LlmMessage =>
+      assistantMessageOf(
+        {
+          content: accumulatedContent,
+          toolCalls: accumulatedToolCalls.length > 0 ? accumulatedToolCalls : undefined,
+          thinking: reasoningComplete ? accumulatedReasoning : undefined,
+          finishReason,
+          nativeItems,
+        },
+        config
       );
-    }
+
+    const source = 'LlmBroker.generateStream';
+    this.traceCall(source, corrId, currentMessages, config, toolDescriptors);
 
     const startTime = Date.now();
 
@@ -523,19 +591,7 @@ export class LlmBroker {
 
       // Check if stream is done
       if (chunk.done && accumulatedToolCalls.length > 0) {
-        const callDurationMs = Date.now() - startTime;
-
-        // Record LLM response in tracer
-        if (this.tracer) {
-          this.tracer.recordLlmResponse(
-            this.model,
-            accumulatedContent,
-            accumulatedToolCalls,
-            callDurationMs,
-            corrId,
-            'LlmBroker.generateStream'
-          );
-        }
+        this.traceResponse(source, corrId, startTime, accumulatedContent, accumulatedToolCalls);
 
         // Tool calls present - execute and recursively stream
         if (!tools) {
@@ -543,26 +599,13 @@ export class LlmBroker {
           return;
         }
 
-        // Add assistant message with tool calls
-        currentMessages.push(
-          Message.assistant(
-            accumulatedContent,
-            accumulatedToolCalls,
-            config?.retainReasoning &&
-              reasoningComplete &&
-              (chunk.finishReason === 'tool_calls' || chunk.finishReason === 'stop')
-              ? accumulatedReasoning
-              : undefined
-          )
-        );
-
         const { messages: toolMessages } = await this.runToolBatch(
           accumulatedToolCalls,
           tools,
           corrId,
-          'LlmBroker.generateStream'
+          source
         );
-        currentMessages.push(...toolMessages);
+        currentMessages.push(assistantMessage(chunk), ...toolMessages);
 
         // Recursively stream with updated messages
         yield* this.generateStreamWithTools(
@@ -570,24 +613,13 @@ export class LlmBroker {
           config,
           tools,
           corrId,
-          iterationsRemaining - 1
+          iterationsRemaining - 1,
+          onAssistantMessage
         );
         if (config?.recovery) return;
       } else if (chunk.done) {
-        // Stream done without tool calls
-        const callDurationMs = Date.now() - startTime;
-
-        // Record LLM response in tracer
-        if (this.tracer) {
-          this.tracer.recordLlmResponse(
-            this.model,
-            accumulatedContent,
-            undefined,
-            callDurationMs,
-            corrId,
-            'LlmBroker.generateStream'
-          );
-        }
+        this.traceResponse(source, corrId, startTime, accumulatedContent);
+        onAssistantMessage?.(assistantMessage(chunk));
       }
     }
   }
@@ -636,25 +668,17 @@ export class LlmBroker {
 
     const source = 'LlmBroker.generateStreamEvents';
     const corrId = options.correlationId ?? randomUUID();
-    this.tracer?.recordLlmCall(
-      this.model,
-      messages,
-      config?.temperature ?? 1.0,
-      undefined,
-      corrId,
-      source
-    );
+    this.traceCall(source, corrId, messages, config);
 
     const startTime = Date.now();
     let content = '';
     const recordResponse = (terminal: Exclude<LlmStreamEvent, { type: 'content' }>): void =>
-      this.tracer?.recordLlmResponse(
-        this.model,
+      this.traceResponse(
+        source,
+        corrId,
+        startTime,
         content,
         undefined,
-        Date.now() - startTime,
-        corrId,
-        source,
         terminalEvidenceOf(terminal)
       );
 
