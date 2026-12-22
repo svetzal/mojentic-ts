@@ -71,14 +71,13 @@ async function main(): Promise<void> {
 }
 
 async function readWavAsPcm16(path: string): Promise<Int16Array> {
-  // eslint-disable-next-line security/detect-non-literal-fs-filename -- CLI example, user supplies path
+  // biome-ignore lint/plugin/nonLiteralFsPath: CLI example, user supplies path
   const buf = await fs.readFile(path);
   const dataIdx = buf.indexOf('data');
   if (dataIdx < 0) throw new Error(`No data chunk in ${path}`);
   const dataStart = dataIdx + 8;
   const samples = new Int16Array((buf.length - dataStart) / 2);
   for (let i = 0; i < samples.length; i++) {
-    // eslint-disable-next-line security/detect-object-injection -- bounded index
     samples[i] = buf.readInt16LE(dataStart + i * 2);
   }
   return samples;

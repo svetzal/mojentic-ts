@@ -123,7 +123,7 @@ export class WebSearchTool extends BaseTool {
 
     let result = text;
     for (const [entity, char] of Object.entries(entities)) {
-      // eslint-disable-next-line security/detect-non-literal-regexp -- Entity patterns are from controlled set
+      // biome-ignore lint/plugin/nonLiteralRegExp: Entity patterns are from controlled set
       result = result.replace(new RegExp(entity, 'g'), char);
     }
 

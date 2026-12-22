@@ -182,7 +182,6 @@ export class ParallelToolRunner implements ToolRunner {
               return;
             }
             // idx is bounded by calls.length above; safe array access.
-            // eslint-disable-next-line security/detect-object-injection
             const call = calls[idx];
             if (context?.signal?.aborted) {
               const aborted: ToolCallOutcome = {
@@ -192,12 +191,10 @@ export class ParallelToolRunner implements ToolRunner {
                 error: new Error('Tool batch aborted'),
                 durationMs: 0,
               };
-              // eslint-disable-next-line security/detect-object-injection
               outcomes[idx] = aborted;
               context?.onCallComplete?.(aborted);
               continue;
             }
-            // eslint-disable-next-line security/detect-object-injection
             outcomes[idx] = await executeOne(call, tools, context);
           }
         })()

@@ -10,7 +10,7 @@
  */
 
 import { promises as fs } from 'node:fs';
-import { OpenAIRealtimeGateway, RealtimeVoiceBroker, encodeBase64Pcm16 } from '../../src';
+import { OpenAIRealtimeGateway, RealtimeVoiceBroker } from '../../src';
 import { isOk } from '../../src/error';
 
 const FRAME_SAMPLES = 1200; // 50ms @ 24kHz
@@ -70,12 +70,10 @@ async function main(): Promise<void> {
 
   await writeWavFromPcm16(outputPath, mergeChunks(outputChunks), 24000);
   console.log(`Wrote ${outputPath}`);
-  // Touch the unused helper to make ESLint happy in the example.
-  void encodeBase64Pcm16;
 }
 
 async function readWavAsPcm16(path: string): Promise<Int16Array> {
-  // eslint-disable-next-line security/detect-non-literal-fs-filename -- CLI example, user supplies path
+  // biome-ignore lint/plugin/nonLiteralFsPath: CLI example, user supplies path
   const buf = await fs.readFile(path);
   // Minimal WAV reader: assumes PCM mono 16-bit at unspecified rate. Skips
   // header to first `data` chunk.
@@ -84,7 +82,6 @@ async function readWavAsPcm16(path: string): Promise<Int16Array> {
   const dataStart = dataIdx + 8; // 'data' + size
   const samples = new Int16Array((buf.length - dataStart) / 2);
   for (let i = 0; i < samples.length; i++) {
-    // eslint-disable-next-line security/detect-object-injection -- bounded index
     samples[i] = buf.readInt16LE(dataStart + i * 2);
   }
   return samples;
@@ -124,10 +121,9 @@ async function writeWavFromPcm16(
 
   const body = Buffer.alloc(byteLength);
   for (let i = 0; i < samples.length; i++) {
-    // eslint-disable-next-line security/detect-object-injection -- bounded index
     body.writeInt16LE(samples[i], i * 2);
   }
-  // eslint-disable-next-line security/detect-non-literal-fs-filename -- CLI example, user supplies path
+  // biome-ignore lint/plugin/nonLiteralFsPath: CLI example, user supplies path
   await fs.writeFile(path, Buffer.concat([header, body]));
 }
 

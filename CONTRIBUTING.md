@@ -65,11 +65,11 @@ Thank you for your interest in contributing to Mojentic TypeScript! This documen
 
 ### Code Style
 
-We use Prettier and ESLint to maintain consistent code style:
+We use [Biome](https://biomejs.dev/) to lint and format the code. The rules are in `biome.json`:
 
 - **Formatting**: Run `npm run format` before committing
 - **Linting**: Run `npm run lint` to check for issues
-- **Auto-fix**: Run `npx eslint --fix src/**/*.ts` to auto-fix issues
+- **Auto-fix**: Run `npm run lint:fix` to auto-fix issues
 
 #### Style Guidelines
 
@@ -117,13 +117,13 @@ npm run quality  # Runs lint, format:check, test:coverage, and audit
 
 #### Individual Quality Checks
 
-**Linting (ESLint)**
+**Linting (Biome)**
 ```bash
 npm run lint          # Check for linting errors
 npm run lint:fix      # Auto-fix linting errors
 ```
 
-**Formatting (Prettier)**
+**Formatting (Biome)**
 ```bash
 npm run format:check  # Check formatting
 npm run format        # Auto-format files
@@ -150,7 +150,7 @@ npm run quality
 ```
 
 All checks must pass:
-- ✅ No ESLint errors
+- ✅ No lint errors or warnings
 - ✅ Code properly formatted
 - ✅ All tests passing
 - ✅ Coverage thresholds met (70%)

@@ -1,0 +1,19 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// Reports a regular expression that is built from anything but a literal. Untrusted
+// input can change what such an expression matches, or make it very slow.
+
+pattern literal_pattern() {
+  or { JsStringLiteralExpression(), JsRegexLiteralExpression(), r"^`[^$]*`$" }
+}
+
+or { `new RegExp($arguments)`, `RegExp($arguments)` } where {
+  $arguments <: [$source, ...],
+  $source <: not literal_pattern(),
+  register_diagnostic(
+    span = $source,
+    message = "This regular expression is not a literal. Check that untrusted input cannot choose it, or suppress this with the reason that it is safe.",
+    severity = "error"
+  )
+}

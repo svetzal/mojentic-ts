@@ -12,7 +12,6 @@ import {
 
 function fixture(name: string): Record<string, unknown> {
   const path = join(__dirname, '__fixtures__/openai_responses', name);
-  // eslint-disable-next-line security/detect-non-literal-fs-filename -- Test fixture names only
   return JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
 }
 

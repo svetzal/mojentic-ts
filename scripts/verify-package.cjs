@@ -13,6 +13,7 @@ const { createEndpoint, install } = require('./test-support/transport.cjs');
 const { createRequire } = require('node:module');
 const { tmpdir } = require('node:os');
 const { join, resolve } = require('node:path');
+// biome-ignore lint/style/noRestrictedImports: this check runs npm to pack and install the library
 const { spawnSync } = require('node:child_process');
 
 /** These contracts verify Chat Completions, which callers must select. */

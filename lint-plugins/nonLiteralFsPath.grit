@@ -1,0 +1,49 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+// Reports a call to a Node file system function when a path argument is not fixed
+// in the source. A fixed path is a string literal, __filename, __dirname, or
+// a join or resolve of __dirname and string literals.
+//
+// The match is by name. It does not see a function that was imported under another name.
+
+pattern literal_text() {
+  or { JsStringLiteralExpression(), r"^`[^$]*`$" }
+}
+
+pattern fixed_path() {
+  or {
+    literal_text(),
+    `__filename`,
+    `__dirname`,
+    r"^(?:path\.)?(?:join|resolve)\(\s*__dirname\s*(?:,\s*(?:'[^']*'|\"[^\"]*\")\s*)*,?\s*\)$"
+  }
+}
+
+// Names that only the file system module has, so any receiver counts.
+pattern distinct_fs_function() {
+  r"^(?:[\w$.()'\":]+\.)?(?:(?:access|appendFile|chmod|chown|copyFile|cp|exists|lchmod|lchown|link|lstat|lutimes|mkdir|mkdtemp|open|opendir|readdir|readFile|readlink|realpath|rename|rm|rmdir|stat|statfs|symlink|truncate|unlink|utimes|writeFile)Sync|appendFile|copyFile|createReadStream|createWriteStream|lstat|mkdir|mkdtemp|opendir|readdir|readFile|readlink|realpath|rmdir|unlink|unwatchFile|watchFile|writeFile)$"
+}
+
+// Common words, so only a receiver that is named like the file system module counts.
+pattern common_fs_function() {
+  r"^(?:fs|fsp|fsPromises|promises|fs\.promises)\.(?:access|chmod|chown|cp|exists|glob|lchmod|lchown|link|lutimes|open|openAsBlob|rename|rm|stat|statfs|symlink|truncate|utimes|watch)$"
+}
+
+// Functions whose second argument is a path too.
+pattern two_path_function() {
+  r"(?:^|\.)(?:copyFile|cp|link|rename|symlink)(?:Sync)?$"
+}
+
+`$function($arguments)` where {
+  $function <: or { distinct_fs_function(), common_fs_function() },
+  $arguments <: or {
+    [$path, ...] where { $path <: not fixed_path() },
+    [$_, $path, ...] where { $function <: two_path_function(), $path <: not fixed_path() }
+  },
+  register_diagnostic(
+    span = $path,
+    message = "This file system path is not a literal. Check that untrusted input cannot choose it, or suppress this with the reason that it is safe.",
+    severity = "error"
+  )
+}

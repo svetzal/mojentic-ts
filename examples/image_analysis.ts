@@ -28,7 +28,7 @@ async function main() {
   const imagePath = join(__dirname, 'images', 'flash_rom.jpg');
 
   // Check if image exists
-  // eslint-disable-next-line security/detect-non-literal-fs-filename -- Example code checking for test image
+  // biome-ignore lint/plugin/nonLiteralFsPath: Example code checking for test image
   if (!existsSync(imagePath)) {
     console.error(`❌ Error: Image not found at ${imagePath}`);
     console.error('\nMake sure the test image exists:');

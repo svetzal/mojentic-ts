@@ -33,10 +33,8 @@ class MockGateway implements LlmGateway {
     const idx = this.currentIndex % Math.max(this.streamChunks.length, 1);
     this.currentIndex++;
     if (this.streamChunks.length > 0) {
-      // eslint-disable-next-line security/detect-object-injection -- Safe: bounded numeric array index
       const chunks = this.streamChunks[idx];
       for (let i = 0; i < chunks.length; i++) {
-        // eslint-disable-next-line security/detect-object-injection -- Safe: bounded numeric array index
         yield Ok({ content: chunks[i], done: i === chunks.length - 1 });
       }
     } else {

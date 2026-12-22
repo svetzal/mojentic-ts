@@ -17,9 +17,7 @@ function deepMerge(
   const result: Record<string, unknown> = { ...target };
 
   for (const key of Object.keys(source)) {
-    // eslint-disable-next-line security/detect-object-injection
     const sourceValue = source[key];
-    // eslint-disable-next-line security/detect-object-injection
     const targetValue = result[key];
 
     if (
@@ -31,14 +29,12 @@ function deepMerge(
       !Array.isArray(targetValue)
     ) {
       // Recursively merge nested objects
-      // eslint-disable-next-line security/detect-object-injection
       result[key] = deepMerge(
         targetValue as Record<string, unknown>,
         sourceValue as Record<string, unknown>
       );
     } else {
       // Replace primitives, arrays, and nulls
-      // eslint-disable-next-line security/detect-object-injection
       result[key] = sourceValue;
     }
   }

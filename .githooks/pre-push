@@ -6,12 +6,12 @@ echo "  Mojentic TypeScript — Pre-Push Checks"
 echo "========================================"
 
 echo ""
-echo "--- [1/5] ESLint (zero warnings) ---"
-npm run lint -- --max-warnings 0
+echo "--- [1/5] Biome lint (zero warnings) ---"
+npm run lint
 echo "PASSED"
 
 echo ""
-echo "--- [2/5] Prettier (format check) ---"
+echo "--- [2/5] Biome format check ---"
 npm run format:check
 echo "PASSED"
 

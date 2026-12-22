@@ -58,6 +58,7 @@ export interface LlmMessage {
 /**
  * Helper functions for creating messages
  */
+// biome-ignore lint/complexity/noStaticOnlyClass: Message.system() and its siblings are public API
 export class Message {
   static system(content: string): LlmMessage {
     return {

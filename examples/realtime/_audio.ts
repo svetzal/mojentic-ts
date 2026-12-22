@@ -27,7 +27,6 @@ const CHANNELS = 1;
 function downsample48to24(frame: Int16Array): Int16Array {
   const out = new Int16Array(frame.length >> 1);
   for (let i = 0, j = 0; j < out.length; i += 2, j++) {
-    // eslint-disable-next-line security/detect-object-injection -- bounded indices
     out[j] = (frame[i] + frame[i + 1]) >> 1;
   }
   return out;
@@ -35,7 +34,6 @@ function downsample48to24(frame: Int16Array): Int16Array {
 
 /** Linear upsample 24 kHz → 48 kHz by sample duplication. */
 function upsample24to48(frame: Int16Array): Int16Array {
-  /* eslint-disable security/detect-object-injection -- bounded indices */
   const out = new Int16Array(frame.length << 1);
   for (let i = 0, j = 0; i < frame.length; i++, j += 2) {
     const s = frame[i];
@@ -43,7 +41,6 @@ function upsample24to48(frame: Int16Array): Int16Array {
     out[j + 1] = s;
   }
   return out;
-  /* eslint-enable security/detect-object-injection */
 }
 
 interface RtAudioStreamParams {
@@ -107,7 +104,6 @@ export function micStream(): {
       // audify hands us a Buffer of raw little-endian PCM16 at DEVICE_RATE.
       const wide = new Int16Array(pcm.length / 2);
       for (let i = 0; i < wide.length; i++) {
-        // eslint-disable-next-line security/detect-object-injection -- bounded index
         wide[i] = pcm.readInt16LE(i * 2);
       }
       push(downsample48to24(wide));

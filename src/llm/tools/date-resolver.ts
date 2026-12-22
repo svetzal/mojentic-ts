@@ -28,6 +28,7 @@ export class DateResolverTool extends BaseTool {
         }),
       });
     } catch (error) {
+      // biome-ignore lint/style/useErrorCause: the public ToolError constructor accepts no cause
       throw new ToolError(
         `Failed to resolve date: ${error instanceof Error ? error.message : String(error)}`,
         'DateResolverTool'

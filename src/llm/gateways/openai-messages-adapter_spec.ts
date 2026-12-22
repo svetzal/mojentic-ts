@@ -179,7 +179,6 @@ describe('adaptMessagesToOpenAI', () => {
     beforeEach(() => {
       tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'openai-adapter-test-'));
       pngPath = path.join(tempDir, 'pixel.png');
-      // eslint-disable-next-line security/detect-non-literal-fs-filename -- Test setup with controlled tempDir path
       fs.writeFileSync(pngPath, PNG_BYTES);
     });
 

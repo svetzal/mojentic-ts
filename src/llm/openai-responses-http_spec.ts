@@ -42,7 +42,6 @@ interface ApiRequest extends Record<string, unknown> {
 }
 
 const FIXTURES = join(__dirname, 'gateways/__fixtures__/openai_responses');
-// eslint-disable-next-line security/detect-non-literal-fs-filename -- Test fixture names only
 const read = (name: string): string => readFileSync(join(FIXTURES, name), 'utf8');
 const requestFixture = (name: string): ApiRequest =>
   JSON.parse(read(`${name}.request.json`)) as ApiRequest;

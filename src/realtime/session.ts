@@ -125,7 +125,6 @@ function decodeBase64Pcm16(b64: string): Int16Array {
   // Buffer is a Node Uint8Array view; copy into an Int16Array of the right length.
   const samples = new Int16Array(buf.length / 2);
   for (let i = 0; i < samples.length; i++) {
-    // eslint-disable-next-line security/detect-object-injection -- bounded index
     samples[i] = buf.readInt16LE(i * 2);
   }
   return samples;
@@ -138,7 +137,6 @@ export function encodeBase64Pcm16(frame: Int16Array | Uint8Array): string {
   if (frame instanceof Int16Array) {
     const buf = Buffer.alloc(frame.length * 2);
     for (let i = 0; i < frame.length; i++) {
-      // eslint-disable-next-line security/detect-object-injection -- bounded index
       buf.writeInt16LE(frame[i], i * 2);
     }
     return buf.toString('base64');
@@ -254,7 +252,6 @@ function encodeTurnDetection(td: TurnDetectionMode): unknown {
 function stripUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(obj)) {
-    // eslint-disable-next-line security/detect-object-injection -- k comes from Object.entries on a controlled literal
     if (v !== undefined) out[k] = v;
   }
   return out as Partial<T>;

@@ -75,7 +75,7 @@ export class CurrentDatetimeTool extends BaseTool {
 
     let result = format;
     for (const [code, value] of Object.entries(replacements)) {
-      // eslint-disable-next-line security/detect-non-literal-regexp -- Format codes are from controlled set
+      // biome-ignore lint/plugin/nonLiteralRegExp: Format codes are from controlled set
       result = result.replace(new RegExp(code, 'g'), value);
     }
 

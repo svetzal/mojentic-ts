@@ -32,6 +32,7 @@ async function main() {
 
 This is an unfinished story about Ernie, the most adorable and colourful caterpillar.`;
 
+  // biome-ignore lint/plugin/nonLiteralFsPath: Example code writing into its own sandbox directory
   fs.writeFileSync(storyPath, storyContent);
   console.log(`Created sample story at: ${storyPath}\n`);
 
@@ -71,10 +72,12 @@ Step 2 - Complete the story and store it in ernie2.md`),
 
   // Show the completed story if it exists
   const completedPath = path.join(sandboxDir, 'ernie2.md');
+  // biome-ignore lint/plugin/nonLiteralFsPath: Example code reading a fixed name in its own sandbox directory
   if (fs.existsSync(completedPath)) {
     console.log(`\n${'='.repeat(60)}`);
     console.log('Completed story from ernie2.md:');
     console.log('='.repeat(60));
+    // biome-ignore lint/plugin/nonLiteralFsPath: Example code reading a fixed name in its own sandbox directory
     const completedContent = fs.readFileSync(completedPath, 'utf-8');
     console.log(completedContent);
   } else {
@@ -85,6 +88,7 @@ Step 2 - Complete the story and store it in ernie2.md`),
   console.log(`\n${'='.repeat(60)}`);
   console.log('Files in /tmp:');
   console.log('='.repeat(60));
+  // biome-ignore lint/plugin/nonLiteralFsPath: Example code listing its own sandbox directory
   const files = fs.readdirSync(sandboxDir).filter((f: string) => f.startsWith('ernie'));
   for (const file of files) console.log(`  - ${file}`);
 }

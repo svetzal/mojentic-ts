@@ -51,8 +51,11 @@ Review these guidelines to understand the correct patterns, conventions, and bes
 - Each test must fail for only one clear reason
 
 ### Code Style
-- Follow ESLint configuration (zero warnings allowed)
-- Use Prettier for formatting
+- Lint and format with Biome, configured in `biome.json` (zero warnings allowed)
+- Two rules in `lint-plugins/` report a file system path or a regular expression that
+  is not a literal, in library and example code. They match by name, so an fs function
+  imported under another name is not seen. Suppress one only with the reason it is safe:
+  `// biome-ignore lint/plugin/nonLiteralFsPath: <reason>`
 - Use explicit type annotations for function signatures
 - Use interfaces over type aliases where appropriate
 - Use `readonly` for immutable properties
@@ -91,7 +94,7 @@ npm test && \
 npm audit --omit=dev --audit-level=moderate
 ```
 
-**Why this matters**: Examples and tests must pass. When examples fail, users cannot learn from them. The `npm run lint` command validates all TypeScript files including examples, not just library code.
+**Why this matters**: Examples and tests must pass. When examples fail, users cannot learn from them. The `npm run lint` command checks the library, the examples and the scripts, not just library code.
 
 **If any check fails**:
 - STOP immediately
@@ -252,9 +255,9 @@ npm run test:coverage    # With coverage report
 
 ### Linting & Formatting
 ```bash
-npm run lint             # ESLint (zero warnings)
+npm run lint             # Biome lint (zero warnings)
 npm run lint:fix         # Auto-fix lint issues
-npm run format           # Format with Prettier
+npm run format           # Format with Biome
 npm run format:check     # Check formatting
 ```
 
@@ -283,8 +286,7 @@ npm run lint && npm run format:check && npm test && npm audit
 - [TypeScript Documentation](https://www.typescriptlang.org/docs/)
 - [Jest Documentation](https://jestjs.io/docs/getting-started)
 - [Zod Documentation](https://zod.dev/)
-- [ESLint Documentation](https://eslint.org/docs/latest/)
-- [Prettier Documentation](https://prettier.io/docs/en/)
+- [Biome Documentation](https://biomejs.dev/)
 
 ---
 

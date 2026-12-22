@@ -13,7 +13,6 @@ const WARNING = '199 omlx "json_schema grammar unavailable; enforced by prompt i
 const fixturesDir = path.join(__dirname, '__fixtures__', 'omlx');
 
 function fixture(name: string): string {
-  // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixturesDir is derived from __dirname (not user input); name is a string literal at each call site
   return fs.readFileSync(path.join(fixturesDir, name), 'utf-8');
 }
 

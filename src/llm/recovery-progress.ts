@@ -63,7 +63,7 @@ export function observeCompletionPrefix(bytes: Uint8Array, streaming = false): S
   let reasoningBytes = 0;
   let toolFragments = 0;
   let completedToolCalls = 0;
-  for (let offset = 0; offset < text.length;) {
+  for (let offset = 0; offset < text.length; ) {
     const char = text.charAt(offset);
     const parent = stack.at(-1);
     if (char === '"') {

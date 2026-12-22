@@ -151,7 +151,6 @@ export abstract class AsyncLlmAgentWithMemory extends AsyncLlmAgent {
       }
 
       // Remove memory field from response before returning
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { memory: _memory, ...responseWithoutMemory } = responseWithMemory;
 
       return Ok(responseWithoutMemory as T);

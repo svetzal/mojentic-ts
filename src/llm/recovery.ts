@@ -121,6 +121,7 @@ export interface RecoveryOptions {
   readonly deadlineMs?: number;
   readonly signal?: AbortSignal;
   /** Only explicit allow authorizes resend; completion without a decision stops recovery. */
+  // biome-ignore lint/suspicious/noConfusingVoidType: public type; a hook that returns nothing must stay assignable
   readonly admit?: (context: RecoveryAdmission) => Promise<'allow' | 'reject' | void>;
   readonly onEvent?: (event: RecoveryEvent) => void;
   readonly onWire?: (event: RecoveryWireEvent) => void | Promise<void>;
@@ -161,7 +162,12 @@ export class RecoveryPolicyError extends MojenticError {
   readonly name = 'RecoveryPolicyError';
   constructor(
     readonly field:
-      'maxAttempts' | 'baseDelayMs' | 'delayCeilingMs' | 'budgetMs' | 'deadlineMs' | 'jitter'
+      | 'maxAttempts'
+      | 'baseDelayMs'
+      | 'delayCeilingMs'
+      | 'budgetMs'
+      | 'deadlineMs'
+      | 'jitter'
   ) {
     super(`Invalid recovery policy: ${field}`, 'RECOVERY_POLICY_ERROR');
     Object.setPrototypeOf(this, RecoveryPolicyError.prototype);

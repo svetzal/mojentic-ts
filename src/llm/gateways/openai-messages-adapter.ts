@@ -30,7 +30,7 @@ interface OpenAIMessage {
  * user-specified image files for multimodal API requests.
  */
 function readFileAsBinary(filePath: string): Buffer {
-  // eslint-disable-next-line security/detect-non-literal-fs-filename
+  // biome-ignore lint/plugin/nonLiteralFsPath: The caller names the image files to send in a multimodal request
   return fs.readFileSync(filePath);
 }
 
