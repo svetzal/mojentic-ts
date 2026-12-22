@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- `FilesystemGateway.read`, `write` and `findLinesMatching` refuse a file name that leaves
+  the sandbox. Before, they checked only the directory. A file name with a folder that stays
+  in the sandbox works as before.
 - `SharedWorkingMemory` keeps a `__proto__` key as plain data at every level. Such a key in
   model output could replace the prototype of the memory object.
 

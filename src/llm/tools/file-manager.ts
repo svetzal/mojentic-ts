@@ -37,6 +37,14 @@ export class FilesystemGateway {
   }
 
   /**
+   * Resolves a file in a directory. The directory and the file must both stay in the sandbox.
+   */
+  private resolveFile(relativePath: string, fileName: string): string {
+    this.resolvePath(relativePath);
+    return this.resolvePath(path.join(relativePath || '.', fileName));
+  }
+
+  /**
    * Lists files in a directory (non-recursive).
    */
   ls(relativePath: string): string[] {
@@ -176,12 +184,11 @@ export class FilesystemGateway {
     fileName: string,
     pattern: string
   ): Array<{ line_number: number; content: string }> {
-    const resolvedPath = this.resolvePath(relativePath);
-    const filePath = path.join(resolvedPath, fileName);
+    const filePath = this.resolveFile(relativePath, fileName);
     // biome-ignore lint/plugin/nonLiteralRegExp: User-provided regex pattern for content search
     const regex = new RegExp(pattern);
 
-    // biome-ignore lint/plugin/nonLiteralFsPath: Path validated by resolvePath sandbox check
+    // biome-ignore lint/plugin/nonLiteralFsPath: resolveFile checks the whole file path against the sandbox
     const content = fs.readFileSync(filePath, 'utf-8');
     const lines = content.split('\n');
     const matchingLines: Array<{ line_number: number; content: string }> = [];
@@ -202,9 +209,8 @@ export class FilesystemGateway {
    * Reads the content of a file.
    */
   read(relativePath: string, fileName: string): string {
-    const resolvedPath = this.resolvePath(relativePath);
-    const filePath = path.join(resolvedPath, fileName);
-    // biome-ignore lint/plugin/nonLiteralFsPath: Path validated by resolvePath sandbox check
+    const filePath = this.resolveFile(relativePath, fileName);
+    // biome-ignore lint/plugin/nonLiteralFsPath: resolveFile checks the whole file path against the sandbox
     return fs.readFileSync(filePath, 'utf-8');
   }
 
@@ -212,9 +218,8 @@ export class FilesystemGateway {
    * Writes content to a file.
    */
   write(relativePath: string, fileName: string, content: string): void {
-    const resolvedPath = this.resolvePath(relativePath);
-    const filePath = path.join(resolvedPath, fileName);
-    // biome-ignore lint/plugin/nonLiteralFsPath: Path validated by resolvePath sandbox check
+    const filePath = this.resolveFile(relativePath, fileName);
+    // biome-ignore lint/plugin/nonLiteralFsPath: resolveFile checks the whole file path against the sandbox
     fs.writeFileSync(filePath, content, 'utf-8');
   }
 }

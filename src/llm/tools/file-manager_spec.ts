@@ -95,6 +95,63 @@ describe('FileManager sandbox containment', () => {
   });
 });
 
+describe('FilesystemGateway file names', () => {
+  let tempDir: string;
+  let gateway: FilesystemGateway;
+  const escapes = 'attempts to escape the sandbox';
+
+  beforeEach(() => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'file-manager-names-'));
+    fs.mkdirSync(path.join(tempDir, 'sb', 'sub'), { recursive: true });
+    fs.mkdirSync(path.join(tempDir, 'out'));
+    fs.writeFileSync(path.join(tempDir, 'out', 'secret.txt'), 'secret');
+    fs.writeFileSync(path.join(tempDir, 'sb', 'sub', 'inside.txt'), 'inside');
+    gateway = new FilesystemGateway(path.join(tempDir, 'sb'));
+  });
+
+  afterEach(() => {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  it('should refuse to read a file name that leaves the sandbox', () => {
+    expect(() => gateway.read('.', '../out/secret.txt')).toThrow(escapes);
+  });
+
+  it('should refuse to search a file name that leaves the sandbox', () => {
+    expect(() => gateway.findLinesMatching('.', '../out/secret.txt', 'secret')).toThrow(escapes);
+  });
+
+  it('should refuse to write a file name that leaves the sandbox', () => {
+    expect(() => gateway.write('.', '../out/new.txt', 'text')).toThrow(escapes);
+  });
+
+  it('should leave the outside folder unchanged after a refused write', () => {
+    expect(() => gateway.write('sub', '../../out/new.txt', 'text')).toThrow();
+
+    expect(fs.readdirSync(path.join(tempDir, 'out'))).toEqual(['secret.txt']);
+  });
+
+  it('should read a file name that has a folder inside the sandbox', () => {
+    expect(gateway.read('.', 'sub/inside.txt')).toBe('inside');
+  });
+
+  it('should read a file name that goes up but stays inside the sandbox', () => {
+    expect(gateway.read('sub', '../sub/inside.txt')).toBe('inside');
+  });
+
+  it('should search a file name that has a folder inside the sandbox', () => {
+    expect(gateway.findLinesMatching('.', 'sub/inside.txt', 'in')).toEqual([
+      { line_number: 1, content: 'inside' },
+    ]);
+  });
+
+  it('should write a file name that has a folder inside the sandbox', () => {
+    gateway.write('.', 'sub/new.txt', 'text');
+
+    expect(fs.readFileSync(path.join(tempDir, 'sb', 'sub', 'new.txt'), 'utf-8')).toBe('text');
+  });
+});
+
 describe('FilesystemGateway', () => {
   let tempDir: string;
   let gateway: FilesystemGateway;
