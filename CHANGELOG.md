@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Biome replaces ESLint and Prettier for linting and formatting.
 
+### Security
+
+- `SharedWorkingMemory` keeps a `__proto__` key as plain data at every level. Such a key in
+  model output could replace the prototype of the memory object.
+
 ## [4.0.0] - 2026-12-14
 
 ### Breaking changes and migration

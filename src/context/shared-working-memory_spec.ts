@@ -215,4 +215,76 @@ describe('SharedWorkingMemory', () => {
       });
     });
   });
+
+  describe('keys that name the prototype', () => {
+    const parse = (json: string) => JSON.parse(json) as Record<string, unknown>;
+
+    it('should keep a top-level __proto__ key as plain data', () => {
+      const memory = new SharedWorkingMemory({ user: 'Alice' });
+
+      memory.mergeToWorkingMemory(parse('{"__proto__": {"admin": true}}'));
+
+      expect(JSON.stringify(memory.getWorkingMemory())).toBe(
+        '{"user":"Alice","__proto__":{"admin":true}}'
+      );
+    });
+
+    it('should not let a top-level __proto__ key add inherited properties', () => {
+      const memory = new SharedWorkingMemory({ user: 'Alice' });
+
+      memory.mergeToWorkingMemory(parse('{"__proto__": {"admin": true}}'));
+      memory.mergeToWorkingMemory({ city: 'Boston' });
+
+      expect(memory.getWorkingMemory().admin).toBeUndefined();
+    });
+
+    it('should keep a nested __proto__ key as plain data', () => {
+      const memory = new SharedWorkingMemory({ user: { profile: { name: 'Alice' } } });
+
+      memory.mergeToWorkingMemory(
+        parse('{"user": {"profile": {"__proto__": {"admin": true}, "age": 30}}}')
+      );
+
+      expect(JSON.stringify(memory.getWorkingMemory())).toBe(
+        '{"user":{"profile":{"name":"Alice","__proto__":{"admin":true},"age":30}}}'
+      );
+    });
+
+    it('should merge two __proto__ keys as plain data', () => {
+      const memory = new SharedWorkingMemory(parse('{"__proto__": {"a": 1}}'));
+
+      memory.mergeToWorkingMemory(parse('{"__proto__": {"b": 2}}'));
+
+      expect(JSON.stringify(memory.getWorkingMemory())).toBe('{"__proto__":{"a":1,"b":2}}');
+    });
+
+    it('should keep the standard prototype for memory given to the constructor', () => {
+      const memory = new SharedWorkingMemory(parse('{"__proto__": {"admin": true}}'));
+
+      expect(memory.getWorkingMemory().admin).toBeUndefined();
+    });
+
+    it('should leave Object.prototype unchanged for constructor and prototype keys', () => {
+      const memory = new SharedWorkingMemory({ user: {} });
+
+      memory.mergeToWorkingMemory(
+        parse(
+          '{"constructor": {"prototype": {"polluted": 1}}, "user": {"constructor": {"prototype": {"polluted": 1}}}}'
+        )
+      );
+
+      expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    });
+
+    it('should keep constructor and prototype keys as plain data', () => {
+      const memory = new SharedWorkingMemory({ prototype: { a: 1 } });
+
+      memory.mergeToWorkingMemory(parse('{"constructor": {"b": 2}, "prototype": {"c": 3}}'));
+
+      expect(memory.getWorkingMemory()).toEqual({
+        prototype: { a: 1, c: 3 },
+        constructor: { b: 2 },
+      });
+    });
+  });
 });

@@ -6,6 +6,9 @@
  * Deep merge utility that recursively merges objects.
  * Arrays and primitives are replaced, not merged.
  *
+ * Every key is plain data. The source can be parsed model output, so a key such as
+ * `__proto__` must not read or replace the prototype of an object.
+ *
  * @param target - The target object to merge into
  * @param source - The source object to merge from
  * @returns The merged object
@@ -18,7 +21,7 @@ function deepMerge(
 
   for (const key of Object.keys(source)) {
     const sourceValue = source[key];
-    const targetValue = result[key];
+    const targetValue = Object.hasOwn(result, key) ? result[key] : undefined;
 
     if (
       sourceValue &&
@@ -29,17 +32,28 @@ function deepMerge(
       !Array.isArray(targetValue)
     ) {
       // Recursively merge nested objects
-      result[key] = deepMerge(
+      const merged = deepMerge(
         targetValue as Record<string, unknown>,
         sourceValue as Record<string, unknown>
       );
+      setOwnProperty(result, key, merged);
     } else {
       // Replace primitives, arrays, and nulls
-      result[key] = sourceValue;
+      setOwnProperty(result, key, sourceValue);
     }
   }
 
   return result;
+}
+
+/** Sets a property without the setter that `__proto__` has in an assignment. */
+function setOwnProperty(target: Record<string, unknown>, key: string, value: unknown): void {
+  Object.defineProperty(target, key, {
+    value,
+    writable: true,
+    enumerable: true,
+    configurable: true,
+  });
 }
 
 /**
