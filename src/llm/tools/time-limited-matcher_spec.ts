@@ -1,53 +1,86 @@
 import { TimeoutError } from '../../error';
+import type { MatchEngineGateway } from './match-engine-gateway';
 import { TimeLimitedMatcher } from './time-limited-matcher';
 
-/** A clock that gives each time in turn. */
-function clock(...times: number[]): () => number {
-  const remaining = [...times];
-  return () => remaining.shift() ?? Number.NaN;
+/** A matcher on a clock that only the engine moves, by the given time for each run. */
+function scriptedMatcher(limitMs: number, ...runTimes: number[]) {
+  let time = 0;
+  const durations = [...runTimes];
+  const run = jest.fn((regex: RegExp, texts: readonly string[], _timeoutMs: number) => {
+    time += durations.shift() ?? 0;
+    return texts.map((text) => regex.test(text));
+  });
+  const matcher = new TimeLimitedMatcher('b+', limitMs, () => time, { run });
+  const pass = (ms: number) => {
+    time += ms;
+  };
+  return { matcher, run, pass };
+}
+
+function failingEngine(error: Error): MatchEngineGateway {
+  return {
+    run: () => {
+      throw error;
+    },
+  };
 }
 
 describe('TimeLimitedMatcher', () => {
-  // The number of steps doubles with each letter, so no computer finishes this match.
-  const endless = { pattern: '^(a+)+$', text: `${'a'.repeat(60)}!` };
+  const engineTimeout = Object.assign(new Error('Script execution timed out'), {
+    code: 'ERR_SCRIPT_EXECUTION_TIMEOUT',
+  });
 
   it('should tell for each text if it matches', () => {
-    const matcher = new TimeLimitedMatcher('b+', 1000);
+    const { matcher } = scriptedMatcher(1000);
 
     expect(matcher.test(['abc', 'xyz', 'b'])).toEqual([true, false, true]);
   });
 
   it('should give an empty result for no texts', () => {
-    expect(new TimeLimitedMatcher('a', 1000).test([])).toEqual([]);
+    expect(scriptedMatcher(1000).matcher.test([])).toEqual([]);
   });
 
-  it('should stop a match that is in progress when the limit passes', () => {
-    const matcher = new TimeLimitedMatcher(endless.pattern, 20);
+  it('should turn a timeout of the engine into a TimeoutError', () => {
+    const matcher = new TimeLimitedMatcher('a', 20, () => 0, failingEngine(engineTimeout));
 
-    expect(() => matcher.test([endless.text])).toThrow(TimeoutError);
-  });
-
-  it('should tell the limit in the error', () => {
-    const matcher = new TimeLimitedMatcher(endless.pattern, 20);
-
-    expect(() => matcher.test([endless.text])).toThrow(
-      'Pattern matching took longer than 20 ms and was stopped. Use a simpler pattern.'
+    expect(() => matcher.test(['a'])).toThrow(
+      new TimeoutError(
+        'Pattern matching took longer than 20 ms and was stopped. Use a simpler pattern.'
+      )
     );
   });
 
-  it('should refuse more work when earlier calls used the whole limit', () => {
-    const matcher = new TimeLimitedMatcher('a', 1000, clock(0, 600, 600, 1000));
+  it('should pass on any other error of the engine', () => {
+    const failure = new Error('Regular expression too large');
+    const matcher = new TimeLimitedMatcher('a', 20, () => 0, failingEngine(failure));
+
+    expect(() => matcher.test(['a'])).toThrow(failure);
+  });
+
+  it('should give each run only the time that is left, in whole milliseconds', () => {
+    const { matcher, run } = scriptedMatcher(1000, 600.5, 100);
+    matcher.test(['a']);
+    matcher.test(['a']);
+    matcher.test(['a']);
+
+    expect(run.mock.calls.map((call) => call[2])).toEqual([1000, 400, 300]);
+  });
+
+  it('should refuse more work when earlier runs used the whole limit', () => {
+    const { matcher } = scriptedMatcher(1000, 600, 400);
     matcher.test(['a']);
     matcher.test(['a']);
 
     expect(() => matcher.test(['a'])).toThrow(TimeoutError);
   });
 
-  it('should not count the time between calls', () => {
-    const matcher = new TimeLimitedMatcher('a', 1000, clock(0, 10, 5000, 5010));
+  it('should not count the time between runs', () => {
+    const { matcher, run, pass } = scriptedMatcher(1000, 10);
+    matcher.test(['a']);
+    pass(5000);
     matcher.test(['a']);
 
-    expect(matcher.test(['a'])).toEqual([true]);
+    expect(run.mock.calls.map((call) => call[2])).toEqual([1000, 990]);
   });
 
   it('should throw a SyntaxError for an invalid pattern', () => {

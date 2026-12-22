@@ -7,6 +7,7 @@ import * as path from 'node:path';
 import * as os from 'node:os';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { TimeoutError } from '../../error';
+import { MatchEngineGateway } from './match-engine-gateway';
 import {
   FilesystemGateway,
   ListFilesTool,
@@ -18,6 +19,20 @@ import {
   FindLinesMatchingTool,
   CreateDirectoryTool,
 } from './file-manager';
+
+/** Matches at once and arms no real time limit. */
+const matchWithoutLimit = (regex: RegExp, texts: readonly string[]): boolean[] =>
+  texts.map((text) => regex.test(text));
+
+let engine: jest.SpiedFunction<MatchEngineGateway['run']>;
+
+beforeEach(() => {
+  engine = jest.spyOn(MatchEngineGateway.prototype, 'run').mockImplementation(matchWithoutLimit);
+});
+
+afterEach(() => {
+  engine.mockRestore();
+});
 
 describe('FileManager sandbox containment', () => {
   let tempDir: string;
@@ -386,19 +401,21 @@ describe('FilesystemGateway symbolic links', () => {
 describe('FilesystemGateway pattern matching limits', () => {
   let tempDir: string;
   let gateway: FilesystemGateway;
-  // The number of steps doubles with each letter, so no computer finishes this match.
-  const endless = '^(a+)+$';
   const timeout = {
     ok: false,
     error: new TimeoutError(
       'Pattern matching took longer than 20 ms and was stopped. Use a simpler pattern.'
     ),
   };
+  const engineTimesOut = () => {
+    throw Object.assign(new Error('Script execution timed out'), {
+      code: 'ERR_SCRIPT_EXECUTION_TIMEOUT',
+    });
+  };
 
   beforeEach(() => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'file-manager-limits-'));
-    fs.writeFileSync(path.join(tempDir, 'long.txt'), `${'a'.repeat(60)}!`);
-    fs.writeFileSync(path.join(tempDir, 'a'.repeat(200)), '');
+    fs.writeFileSync(path.join(tempDir, 'a.txt'), 'text');
     gateway = new FilesystemGateway(tempDir, { matchTimeoutMs: 20 });
   });
 
@@ -406,22 +423,54 @@ describe('FilesystemGateway pattern matching limits', () => {
     fs.rmSync(tempDir, { recursive: true, force: true });
   });
 
-  it('should return an error when a line search passes the limit', async () => {
-    const tool = new FindLinesMatchingTool(gateway);
+  it('should return an error when the engine stops a line search', async () => {
+    engine.mockImplementation(engineTimesOut);
 
-    expect(await tool.run({ path: 'long.txt', pattern: endless })).toEqual(timeout);
+    const result = await new FindLinesMatchingTool(gateway).run({ path: 'a.txt', pattern: 'x' });
+
+    expect(result).toEqual(timeout);
   });
 
-  it('should return an error when a content search passes the limit', async () => {
-    const tool = new FindFilesContainingTool(gateway);
+  it('should return an error when the engine stops a content search', async () => {
+    engine.mockImplementation(engineTimesOut);
 
-    expect(await tool.run({ path: '.', pattern: endless })).toEqual(timeout);
+    const result = await new FindFilesContainingTool(gateway).run({ path: '.', pattern: 'x' });
+
+    expect(result).toEqual(timeout);
   });
 
-  it('should return an error when a glob search passes the limit', async () => {
-    const tool = new FindFilesByGlobTool(gateway);
+  it('should return an error when the engine stops a glob search', async () => {
+    engine.mockImplementation(engineTimesOut);
 
-    expect(await tool.run({ path: '.', pattern: `${'*a'.repeat(25)}b` })).toEqual(timeout);
+    const result = await new FindFilesByGlobTool(gateway).run({ path: '.', pattern: '*' });
+
+    expect(result).toEqual(timeout);
+  });
+
+  it('should give the engine the limit of the gateway', () => {
+    gateway.findLinesMatching('.', 'a.txt', 'x');
+
+    expect(engine).toHaveBeenCalledWith(/x/, ['text'], 20);
+  });
+
+  it('should give the engine a limit of one second by default', () => {
+    new FilesystemGateway(tempDir).findLinesMatching('.', 'a.txt', 'x');
+
+    expect(engine).toHaveBeenCalledWith(/x/, ['text'], 1000);
+  });
+
+  it('should share one limit over the batches of a content search', () => {
+    const filler = 'x'.repeat(1_000_000);
+    for (const name of ['one', 'two', 'three']) {
+      fs.writeFileSync(path.join(tempDir, name), filler);
+    }
+    engine.mockImplementation((regex, texts) => {
+      jest.advanceTimersByTime(12);
+      return matchWithoutLimit(regex, texts);
+    });
+
+    expect(() => gateway.findFilesContaining('.', 'needle')).toThrow(TimeoutError);
+    expect(engine.mock.calls.map((call) => call[2])).toEqual([20, 8]);
   });
 
   it('should return an error for an invalid pattern', async () => {
