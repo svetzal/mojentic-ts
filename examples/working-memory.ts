@@ -17,15 +17,15 @@
 import { LlmBroker } from '../src/llm';
 import { OllamaGateway } from '../src/llm/gateways/ollama';
 import {
-  Event,
+  type Event,
   AsyncLlmAgentWithMemory,
-  AsyncLlmAgentWithMemoryConfig,
+  type AsyncLlmAgentWithMemoryConfig,
   AsyncDispatcher,
   Router,
-  BaseAsyncAgent,
+  type BaseAsyncAgent,
 } from '../src/agents';
 import { SharedWorkingMemory } from '../src/context';
-import { Result, Ok, isOk } from '../src/error';
+import { type Result, Ok, isOk } from '../src/error';
 
 // ============================================================================
 // Event Definitions
@@ -145,11 +145,11 @@ class RequestAgent extends AsyncLlmAgentWithMemory {
  */
 class OutputAgent implements BaseAsyncAgent {
   async receiveEventAsync(event: Event): Promise<Result<Event[], Error>> {
-    console.log('\n' + '='.repeat(80));
+    console.log(`\n${'='.repeat(80)}`);
     console.log('Event:', event.type);
     console.log('='.repeat(80));
     console.log(JSON.stringify(event, null, 2));
-    console.log('='.repeat(80) + '\n');
+    console.log(`${'='.repeat(80)}\n`);
 
     // Signal termination after output
     return Ok([

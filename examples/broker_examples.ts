@@ -19,8 +19,8 @@
 
 import { LlmBroker, OllamaGateway, Message, MessageRole, DateResolverTool } from '../src';
 import { isOk } from '../src/error';
-import { readFileSync, existsSync } from 'fs';
-import { join } from 'path';
+import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
 
 // Sentiment response interface for structured output
 interface SentimentAnalysis {
@@ -29,9 +29,9 @@ interface SentimentAnalysis {
 }
 
 function printSection(title: string): void {
-  console.log('\n' + '='.repeat(60));
+  console.log(`\n${'='.repeat(60)}`);
   console.log(`  ${title}`);
-  console.log('='.repeat(60) + '\n');
+  console.log(`${'='.repeat(60)}\n`);
 }
 
 /**

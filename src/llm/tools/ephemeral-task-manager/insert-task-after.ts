@@ -2,9 +2,9 @@
  * Tool for inserting a new task after an existing task in the ephemeral task manager list
  */
 
-import { BaseTool, ToolArgs, ToolDescriptor, ToolResult } from '../tool';
-import { Ok, Result } from '../../../error';
-import { TaskList } from './task-list';
+import { BaseTool, type ToolArgs, type ToolDescriptor, type ToolResult } from '../tool';
+import { Ok, type Result } from '../../../error';
+import type { TaskList } from './task-list';
 
 export class InsertTaskAfterTool extends BaseTool {
   constructor(private taskList: TaskList) {

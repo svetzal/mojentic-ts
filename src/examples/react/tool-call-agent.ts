@@ -4,11 +4,11 @@
  * This agent handles the actual execution of tools and captures the results.
  */
 
-import { BaseAsyncAgent } from '../../agents/base-async-agent';
-import { Event } from '../../agents/event';
-import { Result, Ok, isOk } from '../../error';
-import { InvokeToolCall, InvokeDecisioning, FailureOccurred } from './events';
-import { ThoughtActionObservation } from './models';
+import type { BaseAsyncAgent } from '../../agents/base-async-agent';
+import type { Event } from '../../agents/event';
+import { type Result, Ok, isOk } from '../../error';
+import type { InvokeToolCall, InvokeDecisioning, FailureOccurred } from './events';
+import type { ThoughtActionObservation } from './models';
 
 /**
  * Agent responsible for executing tool calls.

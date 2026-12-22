@@ -5,8 +5,8 @@
  * They are distinct from regular events which are used for agent communication.
  */
 
-import { randomUUID } from 'crypto';
-import { FinishReason, CompletionUsage, ToolCall } from '../llm/models';
+import { randomUUID } from 'node:crypto';
+import type { FinishReason, CompletionUsage, ToolCall } from '../llm/models';
 
 /**
  * Type alias for TracerEvent constructor functions.
@@ -273,7 +273,7 @@ export class LLMResponseTracerEvent extends TracerEvent {
 
     if (this.content) {
       const contentPreview =
-        this.content.length > 100 ? this.content.substring(0, 100) + '...' : this.content;
+        this.content.length > 100 ? `${this.content.substring(0, 100)}...` : this.content;
       summary += `\n   Content: ${contentPreview}`;
     }
 
@@ -368,7 +368,7 @@ export class ToolCallTracerEvent extends TracerEvent {
     if (this.result !== undefined) {
       const resultStr = JSON.stringify(this.result);
       const resultPreview =
-        resultStr.length > 100 ? resultStr.substring(0, 100) + '...' : resultStr;
+        resultStr.length > 100 ? `${resultStr.substring(0, 100)}...` : resultStr;
       summary += `\n   Result: ${resultPreview}`;
     }
 

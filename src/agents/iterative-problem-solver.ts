@@ -3,8 +3,8 @@
  */
 
 import { ChatSession } from '../llm/chat-session';
-import { LlmBroker } from '../llm/broker';
-import { LlmTool } from '../llm/tools';
+import type { LlmBroker } from '../llm/broker';
+import type { LlmTool } from '../llm/tools';
 
 /**
  * Configuration for IterativeProblemSolver

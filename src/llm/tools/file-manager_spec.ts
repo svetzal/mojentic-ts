@@ -2,10 +2,10 @@
  * Tests for file-manager tools and FilesystemGateway
  */
 
-import * as fs from 'fs';
-import * as path from 'path';
-import * as os from 'os';
-import { mkdtemp, rm } from 'fs/promises';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import * as os from 'node:os';
+import { mkdtemp, rm } from 'node:fs/promises';
 import {
   FilesystemGateway,
   ListFilesTool,

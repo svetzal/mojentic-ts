@@ -2,8 +2,8 @@
  * Tests for tool system
  */
 
-import { BaseTool, ToolArgs, ToolDescriptor, ToolResult } from './tool';
-import { Ok, Err, Result } from '../../error';
+import { BaseTool, type ToolArgs, type ToolDescriptor, type ToolResult } from './tool';
+import { Ok, Err, type Result } from '../../error';
 
 class TestTool extends BaseTool {
   constructor(

@@ -2,12 +2,12 @@
  * Gateway interface and implementations for LLM providers
  */
 
-import { LlmMessage, CompletionConfig, GatewayResponse, StreamChunk } from './models';
-import { ModelContextWindow } from './model-context';
-import { ToolDescriptor } from './tools';
-import { Result } from '../error';
-import { LlmStreamEvent } from './stream-events';
-import { CompletionRecoveryCapabilities } from './recovery-capabilities';
+import type { LlmMessage, CompletionConfig, GatewayResponse, StreamChunk } from './models';
+import type { ModelContextWindow } from './model-context';
+import type { ToolDescriptor } from './tools';
+import type { Result } from '../error';
+import type { LlmStreamEvent } from './stream-events';
+import type { CompletionRecoveryCapabilities } from './recovery-capabilities';
 
 /** An OpenAI completion API. Chat Completions is the legacy one. */
 export type CompletionApi = 'responses' | 'chat_completions';

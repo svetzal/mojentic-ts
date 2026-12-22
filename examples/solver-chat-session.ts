@@ -16,14 +16,19 @@
  * Press Ctrl+C to exit
  */
 
-import * as readline from 'readline';
+import * as readline from 'node:readline';
 import { LlmBroker, ChatSession } from '../src';
-import { BaseTool, ToolArgs, ToolDescriptor, ToolResult } from '../src/llm/tools/tool';
+import {
+  BaseTool,
+  type ToolArgs,
+  type ToolDescriptor,
+  type ToolResult,
+} from '../src/llm/tools/tool';
 import { IterativeProblemSolver } from '../src/agents/iterative-problem-solver';
 import { OllamaGateway } from '../src/llm/gateways/ollama';
 import { DateResolverTool } from '../src/llm/tools/date-resolver';
-import { LlmTool } from '../src/llm/tools';
-import { Result, Ok, Err } from '../src/error';
+import type { LlmTool } from '../src/llm/tools';
+import { type Result, Ok, Err } from '../src/error';
 
 /**
  * Tool wrapper that delegates complex problems to an IterativeProblemSolver.

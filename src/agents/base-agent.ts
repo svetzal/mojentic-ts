@@ -20,7 +20,7 @@
  * ```
  */
 
-import { Event } from './event';
+import type { Event } from './event';
 
 /**
  * Base interface that synchronous agents must implement.

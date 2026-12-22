@@ -5,16 +5,16 @@
 import {
   SimpleRecursiveAgent,
   EventEmitter,
-  GoalState,
-  GoalSubmittedEvent,
-  IterationCompletedEvent,
-  GoalAchievedEvent,
-  GoalFailedEvent,
+  type GoalState,
+  type GoalSubmittedEvent,
+  type IterationCompletedEvent,
+  type GoalAchievedEvent,
+  type GoalFailedEvent,
 } from './simple-recursive-agent';
 import { LlmBroker } from '../llm/broker';
-import { LlmGateway } from '../llm/gateway';
+import type { LlmGateway } from '../llm/gateway';
 import { MessageRole } from '../llm/models';
-import { LlmTool } from '../llm/tools/tool';
+import type { LlmTool } from '../llm/tools/tool';
 import { Ok, Err, GatewayError } from '../error';
 
 // Mock gateway that returns predefined responses
@@ -138,7 +138,7 @@ describe('EventEmitter', () => {
     const emitter = new EventEmitter();
     let asyncHandlerCalled = false;
 
-    let complete: () => void = () => {};
+    let complete: () => void = () => undefined;
     const completed = new Promise<void>((resolve) => {
       complete = resolve;
     });

@@ -10,17 +10,17 @@
 
 import {
   SimpleRecursiveAgent,
-  GoalAchievedEvent,
-  IterationCompletedEvent,
+  type GoalAchievedEvent,
+  type IterationCompletedEvent,
 } from '../src/agents/simple-recursive-agent';
 import { LlmBroker } from '../src/llm/broker';
 import { OllamaGateway } from '../src/llm/gateways/ollama';
 import { DateResolverTool } from '../src/llm/tools/date-resolver';
 
 async function main() {
-  console.log('\n' + '='.repeat(80));
+  console.log(`\n${'='.repeat(80)}`);
   console.log('SIMPLE RECURSIVE AGENT - EXAMPLE');
-  console.log('='.repeat(80) + '\n');
+  console.log(`${'='.repeat(80)}\n`);
 
   // Initialize the LLM broker with Ollama
   const gateway = new OllamaGateway();
@@ -104,7 +104,7 @@ async function main() {
   agent4.dispose();
 
   // Example 5: Custom system prompt
-  console.log('\n' + '='.repeat(80));
+  console.log(`\n${'='.repeat(80)}`);
   console.log('Example 5: Custom System Prompt\n');
 
   const customPrompt =

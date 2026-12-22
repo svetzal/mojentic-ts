@@ -95,7 +95,7 @@ async function verifyContinuation(
             recovery: {
               maxAttempts: 2,
               baseDelayMs: 0,
-              sleep: async () => {},
+              sleep: async () => undefined,
               monotonicClock: () => 0,
               wallClock: () => Date.UTC(2026, 0, 1),
               jitter: () => 0,

@@ -7,7 +7,7 @@
  */
 
 import { MojenticError } from '../error';
-import { CompletionUsage, FinishReason } from './models';
+import type { CompletionUsage, FinishReason } from './models';
 
 /**
  * Provider completion evidence plus client-measured streaming latency.

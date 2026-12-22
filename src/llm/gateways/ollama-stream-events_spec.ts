@@ -3,7 +3,7 @@
  */
 
 import { OllamaGateway } from './ollama';
-import { LlmStreamEvent, StreamEventError } from '../stream-events';
+import type { LlmStreamEvent, StreamEventError } from '../stream-events';
 import { Message } from '../models';
 
 const mockFetch = jest.fn();

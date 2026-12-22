@@ -3,12 +3,12 @@
  * voice + tool sessions.
  */
 
-import { randomUUID } from 'crypto';
-import { Err, Ok, Result, isOk } from '../error';
-import { ParallelToolRunner, ToolRunner } from '../llm/tools';
-import { TracerSystem } from '../tracer';
-import { RealtimeVoiceConfig } from './config';
-import { RealtimeVoiceGateway } from './gateway';
+import { randomUUID } from 'node:crypto';
+import { Err, Ok, type Result, isOk } from '../error';
+import { ParallelToolRunner, type ToolRunner } from '../llm/tools';
+import type { TracerSystem } from '../tracer';
+import type { RealtimeVoiceConfig } from './config';
+import type { RealtimeVoiceGateway } from './gateway';
 import { RealtimeSession } from './session';
 
 /**

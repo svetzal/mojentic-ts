@@ -1,7 +1,7 @@
 import { reasoningProfileError } from '../reasoning-profile';
 import { StreamTiming } from '../stream-timing';
 import { readContextWindow } from './model-context-transport';
-import { ModelContextWindow, parseOllamaContextWindow } from '../model-context';
+import { type ModelContextWindow, parseOllamaContextWindow } from '../model-context';
 import { recoverStreamChunks, recoverStreamEvents } from '../streaming-recovery';
 import { streamParser } from '../streaming-recovery-protocol';
 import { z } from 'zod';
@@ -11,13 +11,19 @@ import { z } from 'zod';
 
 import { recoverCompletion } from '../recovery';
 import { providerRecoveryCapabilities } from '../recovery-capabilities';
-import { LlmGateway } from '../gateway';
-import { LlmMessage, CompletionConfig, GatewayResponse, StreamChunk, ToolCall } from '../models';
-import { ToolDescriptor } from '../tools';
-import { Result, Ok, Err, GatewayError } from '../../error';
-import { LlmStreamEvent, StreamEventError } from '../stream-events';
+import type { LlmGateway } from '../gateway';
+import type {
+  LlmMessage,
+  CompletionConfig,
+  GatewayResponse,
+  StreamChunk,
+  ToolCall,
+} from '../models';
+import type { ToolDescriptor } from '../tools';
+import { type Result, Ok, Err, GatewayError } from '../../error';
+import { type LlmStreamEvent, StreamEventError } from '../stream-events';
 import {
-  OllamaCompletionStats,
+  type OllamaCompletionStats,
   ollamaMetadata,
   ollamaUsage,
   parseOllamaStreamLine,
@@ -623,15 +629,11 @@ export class OllamaGateway implements LlmGateway {
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
-      let streamDone = false;
 
-      while (!streamDone) {
+      while (true) {
         const { done, value } = await reader.read();
 
-        if (done) {
-          streamDone = true;
-          break;
-        }
+        if (done) break;
 
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split('\n');

@@ -4,14 +4,14 @@
 
 import {
   AsyncLlmAgentWithMemory,
-  AsyncLlmAgentWithMemoryConfig,
+  type AsyncLlmAgentWithMemoryConfig,
 } from './async-llm-agent-with-memory';
-import { Event } from './event';
+import type { Event } from './event';
 import { LlmBroker } from '../llm/broker';
-import { LlmGateway } from '../llm/gateway';
-import { GatewayResponse, StreamChunk } from '../llm/models';
+import type { LlmGateway } from '../llm/gateway';
+import type { GatewayResponse, LlmMessage, StreamChunk } from '../llm/models';
 import { SharedWorkingMemory } from '../context';
-import { Result, Ok, isOk } from '../error';
+import { type Result, Ok, isOk } from '../error';
 
 // Mock gateway for testing
 class MockGateway implements LlmGateway {
@@ -73,6 +73,15 @@ class TestAgent extends AsyncLlmAgentWithMemory {
     super(config);
   }
 
+  // The tests call these two methods directly, so this class makes them public.
+  public override createInitialMessagesWithMemory(): LlmMessage[] {
+    return super.createInitialMessagesWithMemory();
+  }
+
+  public override generateResponseWithMemory<T>(content: string): Promise<Result<T, Error>> {
+    return super.generateResponseWithMemory<T>(content);
+  }
+
   async receiveEventAsync(event: Event): Promise<Result<Event[], Error>> {
     if (isTestEvent(event)) {
       const result = await this.generateResponseWithMemory<TestResponse>(event.message);
@@ -111,8 +120,7 @@ describe('AsyncLlmAgentWithMemory', () => {
   describe('createInitialMessagesWithMemory', () => {
     it('should include behaviour, memory, and instructions', () => {
       const agent = new TestAgent(broker, memory);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const messages = (agent as any).createInitialMessagesWithMemory();
+      const messages = agent.createInitialMessagesWithMemory();
 
       expect(messages).toHaveLength(3);
       expect(messages[0].role).toBe('system');
@@ -129,8 +137,7 @@ describe('AsyncLlmAgentWithMemory', () => {
     it('should include current memory state', () => {
       memory.mergeToWorkingMemory({ user: { age: 30 } });
       const agent = new TestAgent(broker, memory);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const messages = (agent as any).createInitialMessagesWithMemory();
+      const messages = agent.createInitialMessagesWithMemory();
 
       const memoryMessage = messages[1].content;
       expect(memoryMessage).toContain('"name": "Alice"');
@@ -147,17 +154,15 @@ describe('AsyncLlmAgentWithMemory', () => {
       });
 
       const agent = new TestAgent(broker, memory);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const result = await (agent as any).generateResponseWithMemory('Test message');
+      const result = await agent.generateResponseWithMemory<TestResponse>('Test message');
 
       expect(isOk(result)).toBe(true);
       if (isOk(result)) {
-        const response = result.value as TestResponse;
+        const response = result.value;
         expect(response.text).toBe('Hello Alice');
         // Memory should be updated
         const updatedMemory = memory.getWorkingMemory();
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        expect((updatedMemory as any).user).toEqual({
+        expect(updatedMemory.user).toEqual({
           name: 'Alice',
           age: 30,
           city: 'NYC',
@@ -172,14 +177,12 @@ describe('AsyncLlmAgentWithMemory', () => {
       });
 
       const agent = new TestAgent(broker, memory);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const result = await (agent as any).generateResponseWithMemory('Test');
+      const result = await agent.generateResponseWithMemory<TestResponse>('Test');
 
       expect(isOk(result)).toBe(true);
       if (isOk(result)) {
         expect(result.value).toEqual({ text: 'Response text' });
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        expect((result.value as any).memory).toBeUndefined();
+        expect(result.value).not.toHaveProperty('memory');
       }
     });
 
@@ -189,12 +192,11 @@ describe('AsyncLlmAgentWithMemory', () => {
       });
 
       const agent = new TestAgent(broker, memory);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const result = await (agent as any).generateResponseWithMemory('Test');
+      const result = await agent.generateResponseWithMemory<TestResponse>('Test');
 
       expect(isOk(result)).toBe(true);
       if (isOk(result)) {
-        const response = result.value as TestResponse;
+        const response = result.value;
         expect(response.text).toBe('Response');
       }
     });
@@ -221,12 +223,10 @@ describe('AsyncLlmAgentWithMemory', () => {
       });
 
       const agent = new TestAgent(broker, memory);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      await (agent as any).generateResponseWithMemory('Test');
+      await agent.generateResponseWithMemory<TestResponse>('Test');
 
       const updatedMemory = memory.getWorkingMemory();
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      expect(updatedMemory as any).toEqual({
+      expect(updatedMemory).toEqual({
         user: {
           name: 'Bob',
           preferences: {

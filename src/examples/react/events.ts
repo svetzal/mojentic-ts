@@ -5,9 +5,9 @@
  * including thinking, decisioning, tool calls, completion, and failure events.
  */
 
-import { Event } from '../../agents/event';
-import { CurrentContext, NextAction } from './models';
-import { LlmTool } from '../../llm/tools';
+import type { Event } from '../../agents/event';
+import type { CurrentContext, NextAction } from './models';
+import type { LlmTool } from '../../llm/tools';
 
 /**
  * Event to trigger the thinking/planning phase.

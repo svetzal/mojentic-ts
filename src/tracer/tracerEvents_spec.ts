@@ -2,7 +2,7 @@
  * Tests for tracer events
  */
 
-import { randomUUID } from 'crypto';
+import { randomUUID } from 'node:crypto';
 import {
   LLMCallTracerEvent,
   LLMResponseTracerEvent,
@@ -245,7 +245,7 @@ describe('TracerEvent', () => {
       const event = new LLMResponseTracerEvent('gpt-4', longContent);
       const summary = event.printableSummary();
 
-      expect(summary).toContain('Content: ' + 'a'.repeat(100) + '...');
+      expect(summary).toContain(`Content: ${'a'.repeat(100)}...`);
     });
 
     it('should include tool call count in summary', () => {

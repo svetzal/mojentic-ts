@@ -2,33 +2,33 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inspect } from 'node:util';
-import { createEndpoint, Endpoint } from '../../scripts/test-support/transport.cjs';
+import { createEndpoint, type Endpoint } from '../../scripts/test-support/transport.cjs';
 import { MonotonicClockGateway } from './monotonic-clock-gateway';
 import {
   ChatSession,
-  CompletionConfig,
+  type CompletionConfig,
   GatewayError,
-  GatewayResponse,
+  type GatewayResponse,
   inspectRecoveryFailure,
   isErr,
   isOk,
   LLMCallTracerEvent,
   LlmBroker,
-  LlmMessage,
+  type LlmMessage,
   LLMResponseTracerEvent,
-  LlmStreamEvent,
-  LlmTool,
+  type LlmStreamEvent,
+  type LlmTool,
   Message,
   OllamaGateway,
   Ok,
   OMLXGateway,
   OpenAIGateway,
   RecoveryError,
-  RecoveryOptions,
-  Result,
-  StreamChunk,
+  type RecoveryOptions,
+  type Result,
+  type StreamChunk,
   StreamEventError,
-  ToolDescriptor,
+  type ToolDescriptor,
   TracerSystem,
   unwrap,
   ValidationError,

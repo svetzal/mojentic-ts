@@ -2,8 +2,8 @@
  * Base interface for asynchronous agents
  */
 
-import { Event } from './event';
-import { Result } from '../error';
+import type { Event } from './event';
+import type { Result } from '../error';
 
 /**
  * Base interface that all async agents must implement.

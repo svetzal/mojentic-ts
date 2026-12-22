@@ -16,8 +16,8 @@
  * The file operations are sandboxed to the /tmp directory.
  */
 
-import * as fs from 'fs';
-import * as path from 'path';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { LlmBroker, Message } from '../src';
 import { OllamaGateway } from '../src/llm/gateways/ollama';
 import { FilesystemGateway, ReadFileTool, WriteFileTool } from '../src/llm/tools/file-manager';
@@ -72,7 +72,7 @@ Step 2 - Complete the story and store it in ernie2.md`),
   // Show the completed story if it exists
   const completedPath = path.join(sandboxDir, 'ernie2.md');
   if (fs.existsSync(completedPath)) {
-    console.log('\n' + '='.repeat(60));
+    console.log(`\n${'='.repeat(60)}`);
     console.log('Completed story from ernie2.md:');
     console.log('='.repeat(60));
     const completedContent = fs.readFileSync(completedPath, 'utf-8');
@@ -82,11 +82,11 @@ Step 2 - Complete the story and store it in ernie2.md`),
     console.log('This can happen with some models that struggle with multi-step tool calls.');
   }
 
-  console.log('\n' + '='.repeat(60));
+  console.log(`\n${'='.repeat(60)}`);
   console.log('Files in /tmp:');
   console.log('='.repeat(60));
   const files = fs.readdirSync(sandboxDir).filter((f: string) => f.startsWith('ernie'));
-  files.forEach((file: string) => console.log(`  - ${file}`));
+  for (const file of files) console.log(`  - ${file}`);
 }
 
 main().catch(console.error);

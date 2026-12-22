@@ -3,9 +3,9 @@
  */
 
 import { LlmBroker } from './broker';
-import { LlmGateway } from './gateway';
-import { GatewayResponse, Message } from './models';
-import { Ok, Result } from '../error';
+import type { LlmGateway } from './gateway';
+import { type GatewayResponse, Message } from './models';
+import { Ok, type Result } from '../error';
 import { LLMResponseTracerEvent, TracerSystem } from '../tracer';
 
 const reportedUsage = { promptTokens: 12, completionTokens: 7, totalTokens: 19 };

@@ -1,11 +1,11 @@
 /** Opt-in admission and retry policy for a single HTTP completion. */
 import { randomUUID } from 'node:crypto';
-import { Err, Ok, Result, MojenticError } from '../error';
-import { GatewayResponse } from './models';
+import { Err, Ok, type Result, MojenticError } from '../error';
+import type { GatewayResponse } from './models';
 import { StreamEventError } from './stream-events';
 import { completionEvidenceOf, incompleteCompletion } from './completion-evidence';
 import { observeCompletionPrefix } from './recovery-progress';
-import { CompletionTransportGateway, CompletionTransportResponse } from './recovery-transport';
+import { CompletionTransportGateway, type CompletionTransportResponse } from './recovery-transport';
 
 const transport = new CompletionTransportGateway();
 

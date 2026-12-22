@@ -1,7 +1,7 @@
 import { createEndpoint } from '../../scripts/test-support/transport.cjs';
 import { OllamaGateway } from './gateways/ollama';
 import { Message } from './models';
-import { RecoveryEvent, RecoveryWireEvent } from './recovery';
+import type { RecoveryEvent, RecoveryWireEvent } from './recovery';
 
 it('recovers through public HTTP with exact bytes then cancels while the consumer is paused', async () => {
   const requests: Buffer[] = [];

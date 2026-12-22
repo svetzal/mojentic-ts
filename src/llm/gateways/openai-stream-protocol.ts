@@ -5,9 +5,9 @@
  */
 
 import { z } from 'zod';
-import { CompletionUsage } from '../models';
-import { CompletionEvidence, LlmStreamEvent } from '../stream-events';
-import { fail, finish, LineOutcome, nothing, parseJson } from './stream-event-transport';
+import type { CompletionUsage } from '../models';
+import type { CompletionEvidence, LlmStreamEvent } from '../stream-events';
+import { fail, finish, type LineOutcome, nothing, parseJson } from './stream-event-transport';
 
 const usageSchema = z.object({
   prompt_tokens: z.number(),

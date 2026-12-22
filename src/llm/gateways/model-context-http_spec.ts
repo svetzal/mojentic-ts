@@ -1,8 +1,8 @@
-import { createEndpoint, Endpoint } from '../../../scripts/test-support/transport.cjs';
+import { createEndpoint, type Endpoint } from '../../../scripts/test-support/transport.cjs';
 import { OMLXGateway } from './omlx';
 import { OllamaGateway } from './ollama';
 import { OpenAIGateway } from './openai';
-import { LlmGateway } from '../gateway';
+import type { LlmGateway } from '../gateway';
 import { getModelContextWindow } from '../model-context';
 import showContext from './__fixtures__/ollama/show_context_length.json';
 import showParameter from './__fixtures__/ollama/show_num_ctx_parameter.json';
@@ -287,7 +287,7 @@ describe('model context metadata over HTTP', () => {
     [
       'OpenAI',
       (url: string): LlmGateway =>
-        new OpenAIGateway('key', url + '/v1', { api: 'chat_completions' }),
+        new OpenAIGateway('key', `${url}/v1`, { api: 'chat_completions' }),
       {},
       chat,
       '{"model":"Qwen3.8-27B-MLX-8bit","messages":[{"role":"user","content":"hi"}],"temperature":0,"max_tokens":17}',
@@ -321,7 +321,7 @@ describe('model context metadata over HTTP', () => {
   it.each(['gpt-4o', 'gpt-5-future', 'unknown'])(
     'performs no OpenAI HTTP request for registry lookup %s',
     async (model) => {
-      await new OpenAIGateway('key', host + '/v1').getModelContextWindow(model);
+      await new OpenAIGateway('key', `${host}/v1`).getModelContextWindow(model);
 
       expect(received).toEqual([]);
     }
@@ -329,7 +329,7 @@ describe('model context metadata over HTTP', () => {
 
   it('keeps the chat output limit for an unregistered model after its context lookup', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const gateway = new OpenAIGateway('key', host + '/v1', { api: 'chat_completions' });
+    const gateway = new OpenAIGateway('key', `${host}/v1`, { api: 'chat_completions' });
     body = JSON.stringify(chat);
     await gateway.generate('o3-future', [Message.user('hi')], { maxTokens: 17 });
 

@@ -2,12 +2,12 @@
  * Async LLM Agent - Base class for agents that use LLMs to generate responses
  */
 
-import { BaseAsyncAgent } from './base-async-agent';
-import { Event } from './event';
-import { LlmBroker } from '../llm/broker';
-import { LlmTool } from '../llm/tools';
+import type { BaseAsyncAgent } from './base-async-agent';
+import type { Event } from './event';
+import type { LlmBroker } from '../llm/broker';
+import type { LlmTool } from '../llm/tools';
 import { Message } from '../llm/models';
-import { Result, Ok, isOk } from '../error';
+import { type Result, Ok, isOk } from '../error';
 
 /**
  * Configuration for AsyncLlmAgent

@@ -45,7 +45,7 @@ async function main() {
   }
 
   // Try another example with specific query
-  console.log('\n' + '='.repeat(60) + '\n');
+  console.log(`\n${'='.repeat(60)}\n`);
 
   const messages2 = [
     Message.system(
@@ -67,7 +67,7 @@ async function main() {
   }
 
   // Direct tool usage example
-  console.log('\n' + '='.repeat(60) + '\n');
+  console.log(`\n${'='.repeat(60)}\n`);
   console.log('Direct tool usage example:\n');
 
   const searchTool = new WebSearchTool();

@@ -8,12 +8,12 @@ import { recoverStreamChunks, recoverStreamEvents } from '../streaming-recovery'
 import { streamParser } from '../streaming-recovery-protocol';
 import { StreamTiming } from '../stream-timing';
 import { recoverCompletion } from '../recovery';
-import { LlmMessage, CompletionConfig, GatewayResponse, StreamChunk } from '../models';
-import { ToolDescriptor } from '../tools';
-import { Result, Ok, Err, GatewayError, ValidationError } from '../../error';
+import type { LlmMessage, CompletionConfig, GatewayResponse, StreamChunk } from '../models';
+import type { ToolDescriptor } from '../tools';
+import { type Result, Ok, Err, GatewayError, ValidationError } from '../../error';
 import { adaptMessagesToOpenAI } from './openai-messages-adapter';
 import {
-  OpenAIResponseToolCall,
+  type OpenAIResponseToolCall,
   parseOpenAILegacyStream,
   parseOpenAIToolCalls,
   readLines,
@@ -26,9 +26,9 @@ import {
   supportsTemperature,
   ModelType,
 } from './openai-model-registry';
-import { OpenAIConnection } from './openai-connection';
+import type { OpenAIConnection } from './openai-connection';
 import { openAIReasoningError, toOpenAIEffort } from './openai-reasoning';
-import { LlmStreamEvent, StreamEventError } from '../stream-events';
+import { type LlmStreamEvent, StreamEventError } from '../stream-events';
 import { parseOpenAIStreamLine, toCompletionUsage } from './openai-stream-protocol';
 import { streamCompletionEvents } from './stream-event-transport';
 
@@ -143,7 +143,7 @@ export class OpenAIChatCompletions {
       const tokenParam = getTokenLimitParam(capabilities);
       if (tokenParam !== 'max_tokens') {
         // Convert max_tokens to max_completion_tokens for reasoning models
-        adaptedArgs['maxCompletionTokens'] = adaptedArgs.maxTokens;
+        adaptedArgs.maxCompletionTokens = adaptedArgs.maxTokens;
         delete adaptedArgs.maxTokens;
       }
     }

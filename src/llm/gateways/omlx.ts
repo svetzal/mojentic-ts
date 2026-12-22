@@ -2,7 +2,7 @@ import { reasoningProfileError } from '../reasoning-profile';
 import { StreamTiming } from '../stream-timing';
 import { TimeoutSignalGateway } from '../timeout-signal-gateway';
 import { readContextWindow } from './model-context-transport';
-import { ModelContextWindow, parseOMLXContextWindow } from '../model-context';
+import { type ModelContextWindow, parseOMLXContextWindow } from '../model-context';
 import { recoverStreamChunks, recoverStreamEvents } from '../streaming-recovery';
 import { streamParser } from '../streaming-recovery-protocol';
 /**
@@ -17,11 +17,11 @@ import { streamParser } from '../streaming-recovery-protocol';
 import { z } from 'zod';
 import { recoverCompletion } from '../recovery';
 import { providerRecoveryCapabilities } from '../recovery-capabilities';
-import { LlmGateway } from '../gateway';
-import { CompletionConfig, GatewayResponse, LlmMessage, StreamChunk } from '../models';
-import { ToolDescriptor } from '../tools';
-import { LlmStreamEvent, StreamEventError } from '../stream-events';
-import { Err, GatewayError, Ok, Result, TimeoutError, ValidationError } from '../../error';
+import type { LlmGateway } from '../gateway';
+import type { CompletionConfig, GatewayResponse, LlmMessage, StreamChunk } from '../models';
+import type { ToolDescriptor } from '../tools';
+import { type LlmStreamEvent, StreamEventError } from '../stream-events';
+import { Err, GatewayError, Ok, type Result, TimeoutError, ValidationError } from '../../error';
 import { adaptMessagesToOpenAI } from './openai-messages-adapter';
 import {
   parseOpenAILegacyStream,

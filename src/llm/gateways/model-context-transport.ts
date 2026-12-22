@@ -1,5 +1,5 @@
-import { Err, GatewayError, Ok, Result } from '../../error';
-import { ModelContextWindow } from '../model-context';
+import { Err, GatewayError, Ok, type Result } from '../../error';
+import type { ModelContextWindow } from '../model-context';
 
 /** Convert HTTP, transport and decoding failures to the gateway's Result error idiom. */
 export async function readContextWindow(

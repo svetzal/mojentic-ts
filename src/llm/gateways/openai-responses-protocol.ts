@@ -4,9 +4,9 @@
  */
 
 import { z } from 'zod';
-import { Err, Ok, Result, ValidationError } from '../../error';
+import { Err, Ok, type Result, ValidationError } from '../../error';
 import { createNativeItems, OPENAI_RESPONSES_ITEMS } from '../native-items';
-import {
+import type {
   CompletionConfig,
   CompletionUsage,
   ContentItem,
@@ -15,8 +15,8 @@ import {
   LlmMessage,
   ToolCall,
 } from '../models';
-import { SemanticProgress } from '../recovery';
-import { ToolDescriptor } from '../tools';
+import type { SemanticProgress } from '../recovery';
+import type { ToolDescriptor } from '../tools';
 import { getTextFromContent, isImageItem, resolveImageUrl } from './openai-messages-adapter';
 import { openAIReasoningError, toOpenAIEffort } from './openai-reasoning';
 import { parseJson } from './stream-event-transport';

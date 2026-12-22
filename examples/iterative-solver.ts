@@ -21,7 +21,7 @@ async function main() {
 
   console.log('User Request:');
   console.log(userRequest);
-  console.log('\n' + '='.repeat(80) + '\n');
+  console.log(`\n${'='.repeat(80)}\n`);
 
   // Create the problem solver with necessary tools
   const solver = new IterativeProblemSolver({
@@ -34,7 +34,7 @@ async function main() {
     // Run the solver and get the result
     const result = await solver.solve(userRequest);
 
-    console.log('\n' + '='.repeat(80) + '\n');
+    console.log(`\n${'='.repeat(80)}\n`);
     console.log('Final Result:');
     console.log(result);
   } catch (error) {

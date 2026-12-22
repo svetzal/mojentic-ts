@@ -139,7 +139,7 @@ describe('Result type', () => {
 
   test('mapError should transform Err error', () => {
     const result = Err(new Error('Original'));
-    const mapped = mapError(result, (e: Error) => new Error('Wrapped: ' + e.message));
+    const mapped = mapError(result, (e: Error) => new Error(`Wrapped: ${e.message}`));
     expect(isErr(mapped)).toBe(true);
     if (isErr(mapped)) {
       expect(mapped.error.message).toBe('Wrapped: Original');

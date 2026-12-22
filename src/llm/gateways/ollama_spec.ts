@@ -3,7 +3,7 @@
  */
 
 import { OllamaGateway } from './ollama';
-import { CompletionConfig, LlmMessage, Message, MessageRole } from '../models';
+import { type CompletionConfig, type LlmMessage, Message, MessageRole } from '../models';
 import { isOk } from '../../error';
 import { LlmBroker } from '../broker';
 import { DateResolverTool } from '../tools/date-resolver';
@@ -626,8 +626,7 @@ describe('OllamaGateway', () => {
     };
 
     test('should normalize tool calls in an NDJSON stream', async () => {
-      const frame =
-        JSON.stringify({ message: { content: '', tool_calls: [call] }, done: true }) + '\n';
+      const frame = `${JSON.stringify({ message: { content: '', tool_calls: [call] }, done: true })}\n`;
       mockFetch.mockResolvedValueOnce({
         ok: true,
         body: new ReadableStream({
@@ -908,34 +907,34 @@ describe('OllamaGateway', () => {
               .mockResolvedValueOnce({
                 done: false,
                 value: new TextEncoder().encode(
-                  JSON.stringify({
+                  `${JSON.stringify({
                     model: 'llama2',
                     created_at: '2023-01-01T00:00:00Z',
                     message: { role: 'assistant', content: 'Hello' },
                     done: false,
-                  }) + '\n'
+                  })}\n`
                 ),
               })
               .mockResolvedValueOnce({
                 done: false,
                 value: new TextEncoder().encode(
-                  JSON.stringify({
+                  `${JSON.stringify({
                     model: 'llama2',
                     created_at: '2023-01-01T00:00:00Z',
                     message: { role: 'assistant', content: ' world' },
                     done: false,
-                  }) + '\n'
+                  })}\n`
                 ),
               })
               .mockResolvedValueOnce({
                 done: false,
                 value: new TextEncoder().encode(
-                  JSON.stringify({
+                  `${JSON.stringify({
                     model: 'llama2',
                     created_at: '2023-01-01T00:00:00Z',
                     message: { role: 'assistant', content: '!' },
                     done: true,
-                  }) + '\n'
+                  })}\n`
                 ),
               })
               .mockResolvedValueOnce({
@@ -1016,11 +1015,11 @@ describe('OllamaGateway', () => {
     async function streamWith(config?: CompletionConfig): Promise<void> {
       mockFetch.mockResolvedValueOnce(
         new Response(
-          JSON.stringify({
+          `${JSON.stringify({
             model: 'llama3',
             message: { role: 'assistant', content: '' },
             done: true,
-          }) + '\n'
+          })}\n`
         )
       );
       for await (const item of gateway.generateStream('llama3', [Message.user('Hi')], config)) {
@@ -1256,45 +1255,45 @@ describe('OllamaGateway', () => {
               .mockResolvedValueOnce({
                 done: false,
                 value: new TextEncoder().encode(
-                  JSON.stringify({ status: 'pulling manifest' }) + '\n'
+                  `${JSON.stringify({ status: 'pulling manifest' })}\n`
                 ),
               })
               .mockResolvedValueOnce({
                 done: false,
                 value: new TextEncoder().encode(
-                  JSON.stringify({
+                  `${JSON.stringify({
                     status: 'downloading',
                     digest: 'sha256:abc123',
                     total: 1000,
                     completed: 250,
-                  }) + '\n'
+                  })}\n`
                 ),
               })
               .mockResolvedValueOnce({
                 done: false,
                 value: new TextEncoder().encode(
-                  JSON.stringify({
+                  `${JSON.stringify({
                     status: 'downloading',
                     digest: 'sha256:abc123',
                     total: 1000,
                     completed: 500,
-                  }) + '\n'
+                  })}\n`
                 ),
               })
               .mockResolvedValueOnce({
                 done: false,
                 value: new TextEncoder().encode(
-                  JSON.stringify({
+                  `${JSON.stringify({
                     status: 'downloading',
                     digest: 'sha256:abc123',
                     total: 1000,
                     completed: 1000,
-                  }) + '\n'
+                  })}\n`
                 ),
               })
               .mockResolvedValueOnce({
                 done: false,
-                value: new TextEncoder().encode(JSON.stringify({ status: 'success' }) + '\n'),
+                value: new TextEncoder().encode(`${JSON.stringify({ status: 'success' })}\n`),
               })
               .mockResolvedValueOnce({
                 done: true,
@@ -1345,12 +1344,12 @@ describe('OllamaGateway', () => {
               .mockResolvedValueOnce({
                 done: false,
                 value: new TextEncoder().encode(
-                  JSON.stringify({ status: 'pulling manifest' }) + '\n'
+                  `${JSON.stringify({ status: 'pulling manifest' })}\n`
                 ),
               })
               .mockResolvedValueOnce({
                 done: false,
-                value: new TextEncoder().encode(JSON.stringify({ status: 'success' }) + '\n'),
+                value: new TextEncoder().encode(`${JSON.stringify({ status: 'success' })}\n`),
               })
               .mockResolvedValueOnce({
                 done: true,
@@ -1459,34 +1458,34 @@ describe('OllamaGateway', () => {
               .mockResolvedValueOnce({
                 done: false,
                 value: new TextEncoder().encode(
-                  JSON.stringify({
+                  `${JSON.stringify({
                     status: 'downloading',
                     digest: 'sha256:layer1',
                     total: 100,
                     completed: 50,
-                  }) + '\n'
+                  })}\n`
                 ),
               })
               .mockResolvedValueOnce({
                 done: false,
                 value: new TextEncoder().encode(
-                  JSON.stringify({
+                  `${JSON.stringify({
                     status: 'downloading',
                     digest: 'sha256:layer1',
                     total: 100,
                     completed: 100,
-                  }) + '\n'
+                  })}\n`
                 ),
               })
               .mockResolvedValueOnce({
                 done: false,
                 value: new TextEncoder().encode(
-                  JSON.stringify({
+                  `${JSON.stringify({
                     status: 'downloading',
                     digest: 'sha256:layer2',
                     total: 200,
                     completed: 100,
-                  }) + '\n'
+                  })}\n`
                 ),
               })
               .mockResolvedValueOnce({
@@ -1528,7 +1527,7 @@ describe('OllamaGateway', () => {
               .fn()
               .mockResolvedValueOnce({
                 done: false,
-                value: new TextEncoder().encode(JSON.stringify({ status: 'success' }) + '\n'),
+                value: new TextEncoder().encode(`${JSON.stringify({ status: 'success' })}\n`),
               })
               .mockResolvedValueOnce({
                 done: true,

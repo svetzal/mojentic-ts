@@ -3,9 +3,9 @@
  */
 
 import { LlmBroker } from './broker';
-import { LlmGateway } from './gateway';
-import { CompletionConfig, LlmMessage, Message } from './models';
-import { LlmStreamEvent, StreamEventError } from './stream-events';
+import type { LlmGateway } from './gateway';
+import { type CompletionConfig, type LlmMessage, Message } from './models';
+import { type LlmStreamEvent, StreamEventError } from './stream-events';
 import { Ok } from '../error';
 import { LLMCallTracerEvent, LLMResponseTracerEvent, TracerSystem } from '../tracer';
 

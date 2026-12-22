@@ -4,13 +4,13 @@
  * This agent evaluates the current context and decides on the next action to take.
  */
 
-import { BaseAsyncAgent } from '../../agents/base-async-agent';
-import { Event } from '../../agents/event';
-import { Result, Ok } from '../../error';
-import { LlmBroker } from '../../llm/broker';
+import type { BaseAsyncAgent } from '../../agents/base-async-agent';
+import type { Event } from '../../agents/event';
+import { type Result, Ok } from '../../error';
+import type { LlmBroker } from '../../llm/broker';
 import { Message } from '../../llm/models';
 import { DateResolverTool } from '../../llm/tools/date-resolver';
-import {
+import type {
   InvokeDecisioning,
   InvokeThinking,
   InvokeToolCall,
@@ -19,7 +19,7 @@ import {
 } from './events';
 import { NextAction } from './models';
 import { formatCurrentContext, formatAvailableTools } from './formatters';
-import { LlmTool } from '../../llm/tools';
+import type { LlmTool } from '../../llm/tools';
 
 /**
  * Structured response from the decisioning agent.

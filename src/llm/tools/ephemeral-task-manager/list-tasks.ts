@@ -2,10 +2,10 @@
  * Tool for listing all tasks in the ephemeral task manager
  */
 
-import { BaseTool, ToolArgs, ToolDescriptor, ToolResult } from '../tool';
-import { Ok, Result } from '../../../error';
-import { TaskList } from './task-list';
-import { Task } from './task';
+import { BaseTool, type ToolArgs, type ToolDescriptor, type ToolResult } from '../tool';
+import { Ok, type Result } from '../../../error';
+import type { TaskList } from './task-list';
+import type { Task } from './task';
 
 export class ListTasksTool extends BaseTool {
   constructor(private taskList: TaskList) {

@@ -2,8 +2,8 @@
  * Tell user tool - displays messages to the user without expecting a response
  */
 
-import { BaseTool, ToolArgs, ToolDescriptor, ToolResult } from './tool';
-import { Ok, Result } from '../../error';
+import { BaseTool, type ToolArgs, type ToolDescriptor, type ToolResult } from './tool';
+import { Ok, type Result } from '../../error';
 
 /**
  * Tool that displays messages to the user without expecting a response

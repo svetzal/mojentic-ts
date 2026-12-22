@@ -37,7 +37,7 @@ function run(command, args, cwd) {
 
 async function verify(consumer) {
   require('./test-support/no-real-time.cjs');
-  assert.throws(() => setTimeout(() => {}, 1), /Real timers are forbidden/);
+  assert.throws(() => setTimeout(() => undefined, 1), /Real timers are forbidden/);
   console.log('PASS package real-time guard');
   const installed = createRequire(join(consumer, 'package.json'));
   const api = installed('mojentic');
@@ -113,7 +113,7 @@ async function verify(consumer) {
       recovery: {
         maxAttempts: 2,
         baseDelayMs: 0,
-        sleep: async () => {},
+        sleep: async () => undefined,
         monotonicClock: () => 0,
         wallClock: () => Date.UTC(2026, 0, 1),
         jitter: () => 0,
@@ -142,7 +142,7 @@ async function verify(consumer) {
       recovery: {
         maxAttempts: 2,
         baseDelayMs: 0,
-        sleep: async () => {},
+        sleep: async () => undefined,
         monotonicClock: () => 0,
         wallClock: () => Date.UTC(2026, 0, 1),
         jitter: () => 0,
@@ -361,7 +361,7 @@ async function verify(consumer) {
       {
         maxAttempts: 2,
         baseDelayMs: 0,
-        sleep: async () => {},
+        sleep: async () => undefined,
         monotonicClock: () => 0,
         wallClock: () => Date.UTC(2026, 0, 1),
         jitter: () => 0,

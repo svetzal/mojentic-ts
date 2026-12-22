@@ -2,7 +2,7 @@
  * Tests for event store
  */
 
-import { randomUUID } from 'crypto';
+import { randomUUID } from 'node:crypto';
 import { EventStore } from './eventStore';
 import { LLMCallTracerEvent, LLMResponseTracerEvent, ToolCallTracerEvent } from './tracerEvents';
 

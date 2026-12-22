@@ -9,8 +9,14 @@
 
 import { LlmBroker } from '../src/llm';
 import { OllamaGateway } from '../src/llm/gateways/ollama';
-import { Event, AsyncLlmAgent, AsyncAggregatorAgent, AsyncDispatcher, Router } from '../src/agents';
-import { Result, Ok, isOk } from '../src/error';
+import {
+  type Event,
+  AsyncLlmAgent,
+  AsyncAggregatorAgent,
+  AsyncDispatcher,
+  Router,
+} from '../src/agents';
+import { type Result, Ok, isOk } from '../src/error';
 
 // ============================================================================
 // Event Definitions

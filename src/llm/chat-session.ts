@@ -2,13 +2,13 @@
  * ChatSession - Manages conversational state with automatic context window management
  */
 
-import { LlmBroker } from './broker';
-import { CompletionConfig, LlmMessage, MessageRole } from './models';
+import type { LlmBroker } from './broker';
+import { type CompletionConfig, type LlmMessage, MessageRole } from './models';
 import { withoutNativeItems } from './native-items';
-import { LlmTool } from './tools';
-import { Tokenizer } from './gateways/tokenizer';
+import type { LlmTool } from './tools';
+import type { Tokenizer } from './gateways/tokenizer';
 import { TokenizerGateway } from './gateways/tokenizerGateway';
-import { RecoveryOptions } from './recovery';
+import type { RecoveryOptions } from './recovery';
 import { isOk } from '../error';
 
 /**

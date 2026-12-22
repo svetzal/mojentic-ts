@@ -2,7 +2,7 @@
  * Task list for the ephemeral task manager
  */
 
-import { Task, TaskStatus, createTask } from './task';
+import { type Task, TaskStatus, createTask } from './task';
 import { ValidationError } from '../../../error';
 
 /**

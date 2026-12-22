@@ -10,13 +10,13 @@
  *   - Bug #2: double-serialization of tool_calls[].function.arguments
  */
 
-import * as fs from 'fs';
-import * as path from 'path';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { OpenAIGateway } from './openai';
 import { LlmBroker } from '../broker';
 import { Message } from '../models';
-import { LlmTool, ToolArgs, ToolResult, ToolDescriptor } from '../tools';
-import { Result, Ok, isOk } from '../../error';
+import type { LlmTool, ToolArgs, ToolResult, ToolDescriptor } from '../tools';
+import { type Result, Ok, isOk } from '../../error';
 
 // Mock fetch globally
 const mockFetch = jest.fn();

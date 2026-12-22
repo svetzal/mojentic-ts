@@ -2,31 +2,31 @@
  * LLM Broker - Main interface for LLM interactions with tool support
  */
 
-import { LlmGateway } from './gateway';
+import type { LlmGateway } from './gateway';
 import {
-  LlmMessage,
-  CompletionConfig,
+  type LlmMessage,
+  type CompletionConfig,
   Message,
-  ToolCall,
-  GatewayResponse,
-  StreamChunk,
+  type ToolCall,
+  type GatewayResponse,
+  type StreamChunk,
 } from './models';
 import {
-  LlmTool,
+  type LlmTool,
   SerialToolRunner,
-  ToolDescriptor,
-  ToolCallExecution,
-  ToolCallOutcome,
-  ToolRunner,
-  ToolRunContext,
+  type ToolDescriptor,
+  type ToolCallExecution,
+  type ToolCallOutcome,
+  type ToolRunner,
+  type ToolRunContext,
 } from './tools';
-import { LlmStreamEvent, StreamEventError, StreamEventsOptions } from './stream-events';
-import { Result, Ok, Err, isOk, ParseError, ToolError } from '../error';
-import { LlmResponseEvidence, TracerSystem } from '../tracer';
+import { type LlmStreamEvent, StreamEventError, type StreamEventsOptions } from './stream-events';
+import { type Result, Ok, Err, isOk, ParseError, ToolError } from '../error';
+import type { LlmResponseEvidence, TracerSystem } from '../tracer';
 import { RecoveryError, RecoveryPolicyError } from './recovery';
 import { completionEvidenceOf, incompleteCompletion } from './completion-evidence';
 import { withoutNativeItems } from './native-items';
-import { randomUUID } from 'crypto';
+import { randomUUID } from 'node:crypto';
 
 /** Carry the provider-reported evidence from a gateway response. */
 function evidenceOf(reported: GatewayResponse): LlmResponseEvidence {

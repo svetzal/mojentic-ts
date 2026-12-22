@@ -40,13 +40,13 @@
  * ```
  */
 
-import { randomUUID } from 'crypto';
+import { randomUUID } from 'node:crypto';
 import { LlmBroker } from '../src/llm/broker';
 import { OllamaGateway } from '../src/llm/gateways/ollama';
 import { AsyncDispatcher } from '../src/agents/async-dispatcher';
 import { Router } from '../src/agents/router';
-import { InvokeThinking } from '../src/examples/react/events';
-import { CurrentContext } from '../src/examples/react/models';
+import type { InvokeThinking } from '../src/examples/react/events';
+import type { CurrentContext } from '../src/examples/react/models';
 import { ThinkingAgent } from '../src/examples/react/thinking-agent';
 import { DecisioningAgent } from '../src/examples/react/decisioning-agent';
 import { ToolCallAgent } from '../src/examples/react/tool-call-agent';

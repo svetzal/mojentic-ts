@@ -1,8 +1,8 @@
-import * as fs from 'fs';
-import * as path from 'path';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { BaseTool } from './tool';
-import { Result, Ok, Err } from '../../error';
-import { ToolArgs, ToolResult, ToolDescriptor } from './tool';
+import { type Result, Ok, Err } from '../../error';
+import type { ToolArgs, ToolResult, ToolDescriptor } from './tool';
 
 /**
  * A gateway for interacting with the filesystem within a sandboxed base path.

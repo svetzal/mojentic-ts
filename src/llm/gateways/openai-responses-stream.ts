@@ -6,21 +6,21 @@
  */
 
 import { z } from 'zod';
-import { Err, Ok, Result } from '../../error';
+import { Err, Ok, type Result } from '../../error';
 import { completionEvidenceOf, incompleteCompletion } from '../completion-evidence';
-import { GatewayResponse, StreamChunk } from '../models';
-import { SemanticProgress } from '../recovery';
+import type { GatewayResponse, StreamChunk } from '../models';
+import type { SemanticProgress } from '../recovery';
 import { StreamEventError } from '../stream-events';
 import {
   add,
-  Frame,
+  type Frame,
   NO_EVIDENCE,
-  Parser,
-  StreamFraming,
+  type Parser,
+  type StreamFraming,
   zero,
 } from '../streaming-recovery-protocol';
-import { decodeResponse, providerFault, ResponseFault } from './openai-responses-protocol';
-import { fail, finish, LineParser, nothing, parseJson } from './stream-event-transport';
+import { decodeResponse, providerFault, type ResponseFault } from './openai-responses-protocol';
+import { fail, finish, type LineParser, nothing, parseJson } from './stream-event-transport';
 
 type ResponsesEvent =
   | { readonly kind: 'ignored' }

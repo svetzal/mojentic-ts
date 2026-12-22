@@ -4,9 +4,9 @@
  * This agent logs event information for debugging and monitoring purposes.
  */
 
-import { BaseAsyncAgent } from '../../agents/base-async-agent';
-import { Event } from '../../agents/event';
-import { Result, Ok } from '../../error';
+import type { BaseAsyncAgent } from '../../agents/base-async-agent';
+import type { Event } from '../../agents/event';
+import { type Result, Ok } from '../../error';
 
 /**
  * Agent responsible for outputting event information.

@@ -14,12 +14,12 @@
  * Run with: npx ts-node examples/coding_file_tool.ts
  */
 
-import * as fs from 'fs';
-import * as path from 'path';
-import * as os from 'os';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import * as os from 'node:os';
 import { LlmBroker } from '../src/llm/broker';
 import { OllamaGateway } from '../src/llm/gateways/ollama';
-import { LlmMessage, MessageRole } from '../src/llm/models';
+import { type LlmMessage, MessageRole } from '../src/llm/models';
 import {
   FilesystemGateway,
   ListFilesTool,

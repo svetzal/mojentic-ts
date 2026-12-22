@@ -1,7 +1,7 @@
 import { Ok, unwrap } from '../../error';
 import { LlmBroker } from '../broker';
 import { Message } from '../models';
-import { LlmTool } from '../tools';
+import type { LlmTool } from '../tools';
 import { OMLXGateway } from './omlx';
 import { OpenAIGateway } from './openai';
 

@@ -5,7 +5,7 @@
  * the live WebSocket with a scripted, deterministic transport.
  */
 
-import { Result, Err, Ok } from '../error';
+import { type Result, Err, Ok } from '../error';
 
 /**
  * Listener interface for transport events.

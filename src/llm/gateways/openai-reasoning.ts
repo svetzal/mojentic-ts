@@ -3,7 +3,7 @@
  */
 
 import { ValidationError } from '../../error';
-import { CompletionConfig, LlmMessage, ReasoningEffort } from '../models';
+import type { CompletionConfig, LlmMessage, ReasoningEffort } from '../models';
 
 /** The native OpenAI name of a reasoning effort. */
 export function toOpenAIEffort(effort: ReasoningEffort): string {

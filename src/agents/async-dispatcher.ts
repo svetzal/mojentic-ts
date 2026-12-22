@@ -2,10 +2,10 @@
  * Async Dispatcher - Event processing loop for async agent systems
  */
 
-import { Event, isTerminateEvent } from './event';
-import { Router } from './router';
+import { type Event, isTerminateEvent } from './event';
+import type { Router } from './router';
 import { isOk } from '../error';
-import { randomUUID } from 'crypto';
+import { randomUUID } from 'node:crypto';
 
 /**
  * Asynchronous event dispatcher with background processing loop.

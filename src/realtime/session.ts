@@ -6,27 +6,27 @@
  * execution per response turn.
  */
 
-import { randomUUID } from 'crypto';
-import { Err, Ok, Result, isOk } from '../error';
-import { TracerSystem } from '../tracer';
+import { randomUUID } from 'node:crypto';
+import { Err, Ok, type Result, isOk } from '../error';
+import type { TracerSystem } from '../tracer';
 import {
-  LlmTool,
+  type LlmTool,
   ParallelToolRunner,
-  ToolArgs,
-  ToolCallExecution,
-  ToolCallOutcome,
-  ToolResult,
-  ToolRunner,
+  type ToolArgs,
+  type ToolCallExecution,
+  type ToolCallOutcome,
+  type ToolResult,
+  type ToolRunner,
 } from '../llm/tools';
 import {
   REALTIME_DEFAULTS,
-  RealtimeVoiceConfig,
-  SemanticVadConfig,
-  ServerVadConfig,
-  TurnDetectionMode,
+  type RealtimeVoiceConfig,
+  type SemanticVadConfig,
+  type ServerVadConfig,
+  type TurnDetectionMode,
 } from './config';
-import { RealtimeEvent } from './events';
-import { RealtimeGatewaySession, ServerRealtimeEvent } from './gateway';
+import type { RealtimeEvent } from './events';
+import type { RealtimeGatewaySession, ServerRealtimeEvent } from './gateway';
 
 const TOOL_BATCH_SOURCE = 'RealtimeVoiceBroker';
 

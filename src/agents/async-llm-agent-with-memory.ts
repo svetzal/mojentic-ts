@@ -2,10 +2,10 @@
  * Async LLM Agent with Memory - Base class for agents that use shared memory
  */
 
-import { AsyncLlmAgent, AsyncLlmAgentConfig } from './async-llm-agent';
-import { SharedWorkingMemory } from '../context';
-import { Message, LlmMessage } from '../llm/models';
-import { Result, Ok, isOk } from '../error';
+import { AsyncLlmAgent, type AsyncLlmAgentConfig } from './async-llm-agent';
+import type { SharedWorkingMemory } from '../context';
+import { Message, type LlmMessage } from '../llm/models';
+import { type Result, Ok, isOk } from '../error';
 
 /**
  * Configuration for AsyncLlmAgentWithMemory

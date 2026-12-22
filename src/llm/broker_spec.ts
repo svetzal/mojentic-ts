@@ -3,10 +3,16 @@
  */
 
 import { LlmBroker } from './broker';
-import { LlmGateway } from './gateway';
-import { GatewayResponse, LlmMessage, CompletionConfig, MessageRole, ToolCall } from './models';
-import { LlmTool, ParallelToolRunner } from './tools';
-import { Result, Ok, Err, isOk, GatewayError, ToolError } from '../error';
+import type { LlmGateway } from './gateway';
+import {
+  type GatewayResponse,
+  type LlmMessage,
+  type CompletionConfig,
+  MessageRole,
+  type ToolCall,
+} from './models';
+import { type LlmTool, ParallelToolRunner } from './tools';
+import { type Result, Ok, Err, isOk, GatewayError, ToolError } from '../error';
 
 // Mock Gateway
 class MockGateway implements LlmGateway {

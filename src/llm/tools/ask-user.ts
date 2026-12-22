@@ -2,9 +2,9 @@
  * Ask user tool - prompts user for input when the LLM needs help
  */
 
-import { BaseTool, ToolArgs, ToolDescriptor, ToolResult } from './tool';
-import { Ok, Result } from '../../error';
-import * as readline from 'readline';
+import { BaseTool, type ToolArgs, type ToolDescriptor, type ToolResult } from './tool';
+import { Ok, type Result } from '../../error';
+import * as readline from 'node:readline';
 
 /**
  * Tool that prompts the user for input when the LLM needs help or information.

@@ -2,14 +2,20 @@
  * Tests for RealtimeSession driving a scripted gateway session.
  */
 
-import { Err, Ok, Result, isOk } from '../error';
-import { BaseTool, ToolArgs, ToolDescriptor, ToolResult, ToolRunCtx } from '../llm/tools';
+import { Err, Ok, type Result, isOk } from '../error';
+import {
+  BaseTool,
+  type ToolArgs,
+  type ToolDescriptor,
+  type ToolResult,
+  type ToolRunCtx,
+} from '../llm/tools';
 import { TracerSystem } from '../tracer';
 import { ToolBatchTracerEvent } from '../tracer/tracerEvents';
 import { RealtimeVoiceBroker } from './broker';
-import { RealtimeVoiceConfig } from './config';
-import { RealtimeEvent } from './events';
-import {
+import type { RealtimeVoiceConfig } from './config';
+import type { RealtimeEvent } from './events';
+import type {
   ClientRealtimeEvent,
   RealtimeGatewaySession,
   RealtimeVoiceGateway,

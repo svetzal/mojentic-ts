@@ -1,27 +1,27 @@
 import { StreamTiming } from './stream-timing';
 /** Streaming execution shares the completion engine's retry and admission policy. */
-import { Err, Result } from '../error';
-import { GatewayResponse, StreamChunk } from './models';
+import { Err, type Result } from '../error';
+import type { GatewayResponse, StreamChunk } from './models';
 import {
   inspectRecoveryFailure,
   recoverCompletion,
-  RecoveryAttemptState,
+  type RecoveryAttemptState,
   RecoveryError,
-  RecoveryOptions,
-  RecoveryProvider,
-  RecoveryWireEvent,
+  type RecoveryOptions,
+  type RecoveryProvider,
+  type RecoveryWireEvent,
 } from './recovery';
 import { CompletionTransportGateway } from './recovery-transport';
-import { LlmStreamEvent, StreamEventError } from './stream-events';
-import { LineParser } from './gateways/stream-event-transport';
+import { type LlmStreamEvent, StreamEventError } from './stream-events';
+import type { LineParser } from './gateways/stream-event-transport';
 import {
   add,
   defaultFraming,
   eventStreamParser,
   NO_EVIDENCE,
-  Parser,
+  type Parser,
   safeEvidence,
-  StreamFraming,
+  type StreamFraming,
   zero,
 } from './streaming-recovery-protocol';
 const transport = new CompletionTransportGateway();

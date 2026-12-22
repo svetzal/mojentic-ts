@@ -1,7 +1,7 @@
-import { createEndpoint, Endpoint } from '../../scripts/test-support/transport.cjs';
+import { createEndpoint, type Endpoint } from '../../scripts/test-support/transport.cjs';
 import { LlmBroker } from './broker';
 import { OllamaGateway } from './gateways/ollama';
-import { CompletionConfig, Message } from './models';
+import { type CompletionConfig, Message } from './models';
 
 let server: Endpoint;
 let url: string;

@@ -2,8 +2,8 @@
  * Current datetime tool - returns the current date and time
  */
 
-import { BaseTool, ToolArgs, ToolDescriptor, ToolResult } from './tool';
-import { Ok, Result } from '../../error';
+import { BaseTool, type ToolArgs, type ToolDescriptor, type ToolResult } from './tool';
+import { Ok, type Result } from '../../error';
 
 /**
  * Tool that returns the current date and time

@@ -3,7 +3,7 @@
  */
 
 import { OpenAIGateway } from './openai';
-import { CompletionConfig, Message, MessageRole, ToolCall } from '../models';
+import { type CompletionConfig, Message, MessageRole, type ToolCall } from '../models';
 import { isOk, isErr, Ok } from '../../error';
 
 // Mock fetch globally

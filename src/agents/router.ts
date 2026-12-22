@@ -2,8 +2,8 @@
  * Router for directing events to appropriate agents
  */
 
-import { Event } from './event';
-import { BaseAsyncAgent } from './base-async-agent';
+import type { Event } from './event';
+import type { BaseAsyncAgent } from './base-async-agent';
 
 /**
  * Routes events to registered agents based on event type.

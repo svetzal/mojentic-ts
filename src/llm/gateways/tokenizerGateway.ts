@@ -14,7 +14,7 @@ import {
   decode as decodeO200k,
 } from 'gpt-tokenizer/cjs/encoding/o200k_base';
 
-import { Tokenizer } from './tokenizer';
+import type { Tokenizer } from './tokenizer';
 
 type SupportedEncoding = 'cl100k_base' | 'p50k_base' | 'r50k_base' | 'o200k_base';
 

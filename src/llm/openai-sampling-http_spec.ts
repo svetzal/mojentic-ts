@@ -1,5 +1,5 @@
-import { createEndpoint, Endpoint } from '../../scripts/test-support/transport.cjs';
-import { LlmBroker, OpenAIGateway, Message, LlmTool, Ok, unwrap } from '../index';
+import { createEndpoint, type Endpoint } from '../../scripts/test-support/transport.cjs';
+import { LlmBroker, OpenAIGateway, Message, type LlmTool, Ok, unwrap } from '../index';
 
 // ts-openai-sampling-v1: public API and production HTTP, with local scripted replies.
 const toolCall = {

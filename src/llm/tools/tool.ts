@@ -2,7 +2,7 @@
  * Tool system for LLM function calling
  */
 
-import { Result } from '../../error';
+import type { Result } from '../../error';
 
 /**
  * JSON Schema definition for tool parameters

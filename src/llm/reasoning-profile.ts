@@ -1,5 +1,5 @@
-import { Err, Ok, Result, ValidationError } from '../error';
-import { CompletionConfig, ReasoningEffort } from './models';
+import { Err, Ok, type Result, ValidationError } from '../error';
+import type { CompletionConfig, ReasoningEffort } from './models';
 
 /** Caller-selected model capabilities, independent of provider wire adaptation. */
 export interface ReasoningProfile {

@@ -2,9 +2,9 @@
  * Adapter for converting LLM messages to OpenAI format.
  */
 
-import * as fs from 'fs';
-import * as path from 'path';
-import { ContentItem, LlmMessage, ToolCall } from '../models';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import type { ContentItem, LlmMessage, ToolCall } from '../models';
 
 type OpenAIContentPart =
   { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } };

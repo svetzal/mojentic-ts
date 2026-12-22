@@ -1,17 +1,17 @@
 import { MonotonicClockGateway } from './monotonic-clock-gateway';
 import { OpenAIGateway } from './gateways/openai';
 import { OllamaGateway } from './gateways/ollama';
-import { LlmGateway } from './gateway';
+import type { LlmGateway } from './gateway';
 import { LlmBroker } from './broker';
 import { ChatSession } from './chat-session';
-import { CompletionEvidence, LlmStreamEvent } from './stream-events';
-import { Ok, Result, unwrap } from '../error';
-import { LlmTool } from './tools';
-import { StreamChunk } from './models';
+import type { CompletionEvidence, LlmStreamEvent } from './stream-events';
+import { Ok, type Result, unwrap } from '../error';
+import type { LlmTool } from './tools';
+import type { StreamChunk } from './models';
 import { createEndpoint } from '../../scripts/test-support/transport.cjs';
 import { OMLXGateway } from './gateways/omlx';
 import { Message } from './models';
-import { inspectRecoveryFailure, RecoveryError, RecoveryOptions } from './recovery';
+import { inspectRecoveryFailure, RecoveryError, type RecoveryOptions } from './recovery';
 
 it('measures the first argument before an oMLX terminal failure through the in-process transport', async () => {
   let now = 10;

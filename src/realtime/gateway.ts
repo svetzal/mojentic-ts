@@ -5,8 +5,8 @@
  * a request/response surface, this one exposes a duplex session.
  */
 
-import { Result } from '../error';
-import { RealtimeVoiceConfig } from './config';
+import type { Result } from '../error';
+import type { RealtimeVoiceConfig } from './config';
 
 /**
  * Client → Server event envelope. The gateway forwards verbatim; vendor-

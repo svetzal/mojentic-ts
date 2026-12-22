@@ -5,8 +5,8 @@
  * into human-readable strings for LLM prompts.
  */
 
-import { CurrentContext } from './models';
-import { LlmTool } from '../../llm/tools';
+import type { CurrentContext } from './models';
+import type { LlmTool } from '../../llm/tools';
 
 /**
  * Format the current context into a readable string.

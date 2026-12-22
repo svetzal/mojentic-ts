@@ -1,9 +1,9 @@
 import { MonotonicClockGateway } from './monotonic-clock-gateway';
 import type { LineParser } from './gateways/stream-event-transport';
 import { z } from 'zod';
-import { Result } from '../error';
-import { StreamChunk } from './models';
-import { CompletionEvidence, LlmStreamEvent } from './stream-events';
+import type { Result } from '../error';
+import type { StreamChunk } from './models';
+import type { CompletionEvidence, LlmStreamEvent } from './stream-events';
 
 const deltaSchema = z.object({
   content: z.string().nullish(),

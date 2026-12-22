@@ -5,8 +5,8 @@
 import { ToolWrapper } from './tool-wrapper';
 import { Agent } from '../agent';
 import { LlmBroker } from '../broker';
-import { LlmGateway } from '../gateway';
-import { GatewayResponse, Message, MessageRole } from '../models';
+import type { LlmGateway } from '../gateway';
+import { type GatewayResponse, Message, MessageRole } from '../models';
 import { Ok } from '../../error';
 import { DateResolverTool } from './date-resolver';
 

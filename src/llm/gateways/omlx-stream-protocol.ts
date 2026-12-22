@@ -6,9 +6,9 @@
  * them, so `keepalive` never becomes the reported model.
  */
 
-import { CompletionEvidence } from '../stream-events';
+import type { CompletionEvidence } from '../stream-events';
 import { parseOpenAIStreamLine } from './openai-stream-protocol';
-import { LineOutcome, nothing, parseJson } from './stream-event-transport';
+import { type LineOutcome, nothing, parseJson } from './stream-event-transport';
 
 const KEEP_ALIVE_MODEL = 'keepalive';
 

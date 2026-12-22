@@ -2,9 +2,9 @@
  * Tests for OpenAIRealtimeGateway against a scripted transport.
  */
 
-import { Err, Ok, Result, isOk } from '../error';
+import { Err, Ok, type Result, isOk } from '../error';
 import { OpenAIRealtimeGateway } from './openai-gateway';
-import { RealtimeTransport, TransportListener } from './transport';
+import type { RealtimeTransport, TransportListener } from './transport';
 
 class FakeTransport implements RealtimeTransport {
   sent: unknown[] = [];

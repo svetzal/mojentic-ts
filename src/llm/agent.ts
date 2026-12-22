@@ -2,10 +2,10 @@
  * Agent - Simple agent with LLM broker, tools, and behavior
  */
 
-import { LlmBroker } from './broker';
-import { LlmTool } from './tools';
-import { Message, LlmMessage } from './models';
-import { Result } from '../error';
+import type { LlmBroker } from './broker';
+import type { LlmTool } from './tools';
+import { Message, type LlmMessage } from './models';
+import type { Result } from '../error';
 
 /**
  * A simple agent that combines an LLM broker with tools and behavior.

@@ -3,14 +3,22 @@
  * fixtures in __fixtures__/omlx.
  */
 
-import * as fs from 'fs';
-import * as path from 'path';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { OMLXGateway } from './omlx';
 import { LlmBroker } from '../broker';
-import { CompletionConfig, GatewayResponse, Message, StreamChunk } from '../models';
-import { LlmStreamEvent, StreamEventError } from '../stream-events';
-import { BaseTool, ToolArgs, ToolDescriptor, ToolResult } from '../tools';
-import { GatewayError, Ok, Result, TimeoutError, ValidationError, isErr, isOk } from '../../error';
+import { type CompletionConfig, type GatewayResponse, Message, type StreamChunk } from '../models';
+import type { LlmStreamEvent, StreamEventError } from '../stream-events';
+import { BaseTool, type ToolArgs, type ToolDescriptor, type ToolResult } from '../tools';
+import {
+  GatewayError,
+  Ok,
+  type Result,
+  TimeoutError,
+  ValidationError,
+  isErr,
+  isOk,
+} from '../../error';
 import { LLMResponseTracerEvent, TracerSystem } from '../../tracer';
 
 const mockFetch = jest.fn();
@@ -625,7 +633,7 @@ describe('OMLXGateway', () => {
     });
 
     it('should ignore an SSE comment keep-alive', async () => {
-      serveStream(': keep-alive\n\n' + fixture('stream_thinking.sse'));
+      serveStream(`: keep-alive\n\n${fixture('stream_thinking.sse')}`);
 
       const result = await collect(events());
 

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isErr, unwrap } from '../../error';
 import { createNativeItems, OPENAI_RESPONSES_ITEMS } from '../native-items';
-import { CompletionConfig, LlmMessage, Message, ReasoningEffort } from '../models';
+import { type CompletionConfig, type LlmMessage, Message, type ReasoningEffort } from '../models';
 import {
   decodeResponse,
   observeResponseBody,

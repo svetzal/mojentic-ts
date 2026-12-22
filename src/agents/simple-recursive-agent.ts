@@ -3,9 +3,9 @@
  * This implementation provides a declarative approach to problem-solving with LLMs.
  */
 
-import { LlmBroker } from '../llm/broker';
+import type { LlmBroker } from '../llm/broker';
 import { ChatSession } from '../llm/chat-session';
-import { LlmTool } from '../llm/tools/tool';
+import type { LlmTool } from '../llm/tools/tool';
 import { TimeoutError } from '../error';
 
 /**

@@ -5,9 +5,9 @@
  * but performs no operations, following the Null Object Pattern.
  */
 
-import { LlmResponseEvidence, TracerEvent, TracerEventConstructor } from './tracerEvents';
-import { ToolCall } from '../llm/models';
-import { FilterOptions } from './eventStore';
+import type { LlmResponseEvidence, TracerEvent, TracerEventConstructor } from './tracerEvents';
+import type { ToolCall } from '../llm/models';
+import type { FilterOptions } from './eventStore';
 
 /**
  * A no-op implementation of TracerSystem that silently discards all tracing operations.

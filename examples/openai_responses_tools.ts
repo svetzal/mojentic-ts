@@ -13,19 +13,19 @@
 
 import {
   BaseTool,
-  CompletionConfig,
-  CompletionEvidence,
-  GatewayResponse,
+  type CompletionConfig,
+  type CompletionEvidence,
+  type GatewayResponse,
   LlmBroker,
-  LlmMessage,
+  type LlmMessage,
   Message,
   Ok,
   OpenAIGateway,
-  Result,
-  StreamChunk,
-  ToolArgs,
-  ToolDescriptor,
-  ToolResult,
+  type Result,
+  type StreamChunk,
+  type ToolArgs,
+  type ToolDescriptor,
+  type ToolResult,
   unwrap,
 } from '../src';
 

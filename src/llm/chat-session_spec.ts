@@ -4,9 +4,9 @@
 
 import { ChatSession } from './chat-session';
 import { LlmBroker } from './broker';
-import { LlmGateway } from './gateway';
-import { MessageRole, GatewayResponse, StreamChunk } from './models';
-import { Result, Ok } from '../error';
+import type { LlmGateway } from './gateway';
+import { MessageRole, type GatewayResponse, type StreamChunk } from './models';
+import { type Result, Ok } from '../error';
 import { DateResolverTool } from './tools/date-resolver';
 
 // Mock gateway for testing

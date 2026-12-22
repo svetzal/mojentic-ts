@@ -6,15 +6,15 @@
  * properties that default formatting does not print, because a payload can repeat those items.
  */
 
-import { Err, GatewayError, Result } from '../../error';
-import { CompletionConfig, GatewayResponse, LlmMessage, StreamChunk } from '../models';
+import { Err, GatewayError, type Result } from '../../error';
+import type { CompletionConfig, GatewayResponse, LlmMessage, StreamChunk } from '../models';
 import { recoverCompletion } from '../recovery';
-import { LlmStreamEvent, StreamEventError } from '../stream-events';
+import { type LlmStreamEvent, StreamEventError } from '../stream-events';
 import { StreamTiming } from '../stream-timing';
 import { recoverStreamChunks, recoverStreamEvents } from '../streaming-recovery';
-import { ToolDescriptor } from '../tools';
+import type { ToolDescriptor } from '../tools';
 import { readLines } from './openai-chat-protocol';
-import { OpenAIConnection } from './openai-connection';
+import type { OpenAIConnection } from './openai-connection';
 import {
   decodeResponse,
   observeResponseBody,

@@ -2,24 +2,24 @@
 import { strict as assert } from 'node:assert';
 import { inspect } from 'node:util';
 import type { TransportRequest, TransportResponse } from '../../scripts/test-support/transport.cjs';
-import { createEndpoint, Endpoint } from '../../scripts/test-support/transport.cjs';
-import { Ok, Result } from '../error';
+import { createEndpoint, type Endpoint } from '../../scripts/test-support/transport.cjs';
+import { Ok, type Result } from '../error';
 import { LlmBroker } from './broker';
 import { ChatSession } from './chat-session';
-import { LlmGateway } from './gateway';
+import type { LlmGateway } from './gateway';
 import { OllamaGateway } from './gateways/ollama';
 import { OMLXGateway } from './gateways/omlx';
 import { OpenAIGateway } from './gateways/openai';
-import { CompletionConfig, LlmMessage, Message, StreamChunk } from './models';
+import { type CompletionConfig, type LlmMessage, Message, type StreamChunk } from './models';
 import {
   inspectRecoveryFailure,
   RecoveryError,
-  RecoveryEvent,
-  RecoveryOptions,
-  RecoveryWireEvent,
+  type RecoveryEvent,
+  type RecoveryOptions,
+  type RecoveryWireEvent,
 } from './recovery';
-import { LlmStreamEvent } from './stream-events';
-import { LlmTool } from './tools';
+import type { LlmStreamEvent } from './stream-events';
+import type { LlmTool } from './tools';
 import retryAfterFixtures from './retry-after-fixtures.json';
 import temperatureFixtures from './session-temperature-fixtures.json';
 
@@ -40,7 +40,7 @@ const providers: readonly Provider[] = [
     path: '/api/chat',
     gateway: (url) => new OllamaGateway(url),
     frame: (message, done = false, done_reason = 'stop') =>
-      JSON.stringify({
+      `${JSON.stringify({
         model: 'reported',
         message,
         done,
@@ -48,7 +48,7 @@ const providers: readonly Provider[] = [
         prompt_eval_count: done ? 2 : undefined,
         eval_count: done ? 3 : undefined,
         total_duration: done ? 10 : undefined,
-      }) + '\n',
+      })}\n`,
     end: '',
     keepalive: '\n',
     tool: { id: 'call-one', function: { name: 'counter', arguments: { value: 7 } } },
@@ -299,7 +299,7 @@ for (const provider of providers)
       it.each(retryAfterFixtures.cases)(
         'honors Retry-After $name without shortening delay',
         async (fixture) => {
-          const sleeper = jest.fn(async () => {});
+          const sleeper = jest.fn(async () => undefined);
           replies.push(
             respond('{}', 429, fixture.header === null ? {} : { 'Retry-After': fixture.header }),
             respond(success())
@@ -1207,19 +1207,18 @@ for (const provider of providers) {
 for (const form of forms) {
   it(`Ollama ${form.name} emits length-terminated Progress/Metrics/Failed without completed tools`, async () => {
     const provider = providers[0];
-    const terminal =
-      JSON.stringify({
-        model: 'reported',
-        message: { content: 'é🙂', thinking: 'é🙂', tool_calls: [provider.tool] },
-        done: true,
-        done_reason: 'length',
-        prompt_eval_count: 2,
-        eval_count: 3,
-        total_duration: 10,
-        load_duration: 2,
-        prompt_eval_duration: 3,
-        eval_duration: 5,
-      }) + '\n';
+    const terminal = `${JSON.stringify({
+      model: 'reported',
+      message: { content: 'é🙂', thinking: 'é🙂', tool_calls: [provider.tool] },
+      done: true,
+      done_reason: 'length',
+      prompt_eval_count: 2,
+      eval_count: 3,
+      total_duration: 10,
+      load_duration: 2,
+      prompt_eval_duration: 3,
+      eval_duration: 5,
+    })}\n`;
     replies.push(respond(terminal));
 
     const output = await collect(
@@ -1406,7 +1405,7 @@ for (const provider of providers.filter((item) => item.name !== 'ollama'))
     });
 
     it(`${provider.name} ${form.name} observes whitespace-prefixed SSE before interruption`, async () => {
-      replies.push(truncated('  ' + provider.frame({ content: 'answer' })));
+      replies.push(truncated(`  ${provider.frame({ content: 'answer' })}`));
 
       const output = await collect(
         form.stream(provider.gateway(url), [Message.user('test')], { recovery: options })
@@ -1630,7 +1629,7 @@ for (const provider of providers) {
           respond('{}', 429, fixture.header === null ? {} : { 'Retry-After': fixture.header }),
           respond(answer())
         );
-        const sleeper = jest.fn(async () => {});
+        const sleeper = jest.fn(async () => undefined);
 
         const result = await settleSession(
           session.sendStream('query', {
@@ -1674,7 +1673,7 @@ for (const provider of providers) {
       const error = await sessionFailure(
         session.sendStream('query', {
           ...options,
-          admit: async () => {},
+          admit: async () => undefined,
         })
       );
 

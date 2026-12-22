@@ -3,8 +3,8 @@
  */
 
 import { AsyncAggregatorAgent } from './async-aggregator-agent';
-import { Event } from './event';
-import { Result, Ok, isOk } from '../error';
+import type { Event } from './event';
+import { type Result, Ok, isOk } from '../error';
 
 // Test events
 interface TestEventA extends Event {
@@ -25,6 +25,11 @@ interface CombinedEvent extends Event {
 // Test aggregator implementation
 class TestAggregator extends AsyncAggregatorAgent {
   public processedEvents: Event[][] = [];
+
+  /** Stores events as if they had arrived, without processing them. */
+  holdEvents(correlationId: string, events: Event[]): void {
+    this.results.set(correlationId, events);
+  }
 
   constructor() {
     super(['TestEventA', 'TestEventB']);
@@ -212,8 +217,7 @@ describe('AsyncAggregatorAgent', () => {
 
       // Add both events - this should NOT trigger processEvents since we're testing waitForEvents
       // We need to manually add to results
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Test accessing private property for setup
-      (aggregator2 as any).results.set(correlationId, [eventA, eventB]);
+      aggregator2.holdEvents(correlationId, [eventA, eventB]);
 
       // waitForEvents should return immediately
       const result = await aggregator2.waitForEvents(correlationId);

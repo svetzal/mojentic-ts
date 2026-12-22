@@ -4,16 +4,16 @@
  * This agent creates structured plans for solving user queries.
  */
 
-import { BaseAsyncAgent } from '../../agents/base-async-agent';
-import { Event } from '../../agents/event';
-import { Result, Ok } from '../../error';
-import { LlmBroker } from '../../llm/broker';
+import type { BaseAsyncAgent } from '../../agents/base-async-agent';
+import type { Event } from '../../agents/event';
+import { type Result, Ok } from '../../error';
+import type { LlmBroker } from '../../llm/broker';
 import { Message } from '../../llm/models';
 import { DateResolverTool } from '../../llm/tools/date-resolver';
-import { InvokeThinking, InvokeDecisioning, FailureOccurred } from './events';
-import { Plan, ThoughtActionObservation } from './models';
+import type { InvokeThinking, InvokeDecisioning, FailureOccurred } from './events';
+import type { Plan, ThoughtActionObservation } from './models';
 import { formatCurrentContext, formatAvailableTools } from './formatters';
-import { LlmTool } from '../../llm/tools';
+import type { LlmTool } from '../../llm/tools';
 
 /**
  * Agent responsible for creating plans in the ReAct loop.

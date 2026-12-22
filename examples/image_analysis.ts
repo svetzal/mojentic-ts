@@ -18,8 +18,8 @@
 import { LlmBroker, OllamaGateway, MessageRole } from '../src';
 import { isOk } from '../src/error';
 import { imageContent, textContent } from '../src/llm/utils/image';
-import { existsSync } from 'fs';
-import { join } from 'path';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 
 async function main() {
   console.log('🖼️  Mojentic TypeScript - Image Analysis Example\n');

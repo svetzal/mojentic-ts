@@ -28,8 +28,8 @@ export { CompleteTaskTool } from './complete-task';
 export { ListTasksTool } from './list-tasks';
 export { ClearTasksTool } from './clear-tasks';
 
-import { TaskList } from './task-list';
-import { LlmTool } from '../tool';
+import type { TaskList } from './task-list';
+import type { LlmTool } from '../tool';
 import { AppendTaskTool } from './append-task';
 import { PrependTaskTool } from './prepend-task';
 import { InsertTaskAfterTool } from './insert-task-after';

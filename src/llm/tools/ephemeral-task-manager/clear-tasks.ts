@@ -2,9 +2,9 @@
  * Tool for clearing all tasks from the ephemeral task manager
  */
 
-import { BaseTool, ToolArgs, ToolDescriptor, ToolResult } from '../tool';
-import { Ok, Result } from '../../../error';
-import { TaskList } from './task-list';
+import { BaseTool, type ToolArgs, type ToolDescriptor, type ToolResult } from '../tool';
+import { Ok, type Result } from '../../../error';
+import type { TaskList } from './task-list';
 
 export class ClearTasksTool extends BaseTool {
   constructor(private taskList: TaskList) {

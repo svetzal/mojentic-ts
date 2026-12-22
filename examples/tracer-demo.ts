@@ -9,8 +9,8 @@
  * across the system, allowing you to track the flow of a request from start to finish.
  */
 
-import { randomUUID } from 'crypto';
-import * as readline from 'readline';
+import { randomUUID } from 'node:crypto';
+import * as readline from 'node:readline';
 import { LlmBroker } from '../src/llm/broker';
 import { ChatSession } from '../src/llm/chat-session';
 import { OllamaGateway } from '../src/llm/gateways/ollama';
@@ -18,7 +18,7 @@ import { Message } from '../src/llm/models';
 import { DateResolverTool } from '../src/llm/tools/date-resolver';
 import {
   TracerSystem,
-  TracerEvent,
+  type TracerEvent,
   LLMCallTracerEvent,
   LLMResponseTracerEvent,
   ToolCallTracerEvent,
@@ -29,7 +29,7 @@ import { isOk } from '../src/error';
  * Print tracer events using their printableSummary method.
  */
 function printTracerEvents(events: TracerEvent[]): void {
-  console.log('\n' + '-'.repeat(80));
+  console.log(`\n${'-'.repeat(80)}`);
   console.log('Tracer Events:');
   console.log('-'.repeat(80));
 

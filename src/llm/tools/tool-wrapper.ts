@@ -2,9 +2,9 @@
  * Tool Wrapper - Wraps agents as tools for agent delegation
  */
 
-import { BaseTool, ToolArgs, ToolDescriptor, ToolResult } from './tool';
-import { Result } from '../../error';
-import { Agent } from '../agent';
+import { BaseTool, type ToolArgs, type ToolDescriptor, type ToolResult } from './tool';
+import type { Result } from '../../error';
+import type { Agent } from '../agent';
 import { Message } from '../models';
 
 /**

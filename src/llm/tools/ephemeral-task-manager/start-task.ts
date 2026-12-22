@@ -4,9 +4,9 @@
  * This tool changes a task's status from Pending to InProgress
  */
 
-import { BaseTool, ToolArgs, ToolDescriptor, ToolResult } from '../tool';
-import { Ok, Result } from '../../../error';
-import { TaskList } from './task-list';
+import { BaseTool, type ToolArgs, type ToolDescriptor, type ToolResult } from '../tool';
+import { Ok, type Result } from '../../../error';
+import type { TaskList } from './task-list';
 
 export class StartTaskTool extends BaseTool {
   constructor(private taskList: TaskList) {

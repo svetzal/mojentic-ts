@@ -9,7 +9,7 @@
  * Run: `npm run example:realtime-voice -- input.wav output.wav`
  */
 
-import { promises as fs } from 'fs';
+import { promises as fs } from 'node:fs';
 import { OpenAIRealtimeGateway, RealtimeVoiceBroker, encodeBase64Pcm16 } from '../../src';
 import { isOk } from '../../src/error';
 

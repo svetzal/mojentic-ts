@@ -3,10 +3,15 @@
  */
 
 import { LlmBroker } from './broker';
-import { LlmGateway } from './gateway';
-import { GatewayResponse, LlmMessage, CompletionConfig, MessageRole } from './models';
-import { LlmTool } from './tools';
-import { Result, Ok, Err, isOk, GatewayError } from '../error';
+import type { LlmGateway } from './gateway';
+import {
+  type GatewayResponse,
+  type LlmMessage,
+  type CompletionConfig,
+  MessageRole,
+} from './models';
+import type { LlmTool } from './tools';
+import { type Result, Ok, Err, isOk, GatewayError } from '../error';
 import {
   TracerSystem,
   LLMCallTracerEvent,

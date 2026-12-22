@@ -1,13 +1,13 @@
 /** Semantic frame parsing and progress accounting; no HTTP or retry side effects. */
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { Ok, Result } from '../error';
-import { StreamChunk, ToolCall } from './models';
-import { RecoveryProvider, SemanticProgress } from './recovery';
+import { Ok, type Result } from '../error';
+import type { StreamChunk, ToolCall } from './models';
+import type { RecoveryProvider, SemanticProgress } from './recovery';
 import { observeCompletionPrefix } from './recovery-progress';
-import { CompletionEvidence, LlmStreamEvent, StreamEventError } from './stream-events';
+import { type CompletionEvidence, type LlmStreamEvent, StreamEventError } from './stream-events';
 import { isKeepAliveLine } from './gateways/omlx-stream-protocol';
-import { LineParser } from './gateways/stream-event-transport';
+import type { LineParser } from './gateways/stream-event-transport';
 export const NO_EVIDENCE: CompletionEvidence = {
   finishReason: null,
   usage: null,

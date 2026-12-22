@@ -3,11 +3,12 @@
  */
 
 import { AsyncLlmAgent } from './async-llm-agent';
-import { Event } from './event';
+import type { Event } from './event';
 import { LlmBroker } from '../llm/broker';
-import { LlmGateway } from '../llm/gateway';
-import { GatewayResponse, StreamChunk } from '../llm/models';
-import { Result, Ok, isOk } from '../error';
+import type { LlmGateway } from '../llm/gateway';
+import type { LlmTool } from '../llm/tools/tool';
+import type { GatewayResponse, StreamChunk } from '../llm/models';
+import { type Result, Ok, isOk } from '../error';
 
 // Mock gateway for testing
 class MockGateway implements LlmGateway {
@@ -215,14 +216,21 @@ describe('AsyncLlmAgent', () => {
 
   describe('addTool', () => {
     it('should allow adding tools after construction', () => {
-      const mockTool = {
+      const mockTool: LlmTool = {
         name: () => 'test-tool',
-        descriptor: () => ({ name: 'test-tool', description: 'A test tool' }),
+        matches: (name) => name === 'test-tool',
+        descriptor: () => ({
+          type: 'function',
+          function: {
+            name: 'test-tool',
+            description: 'A test tool',
+            parameters: { type: 'object' },
+          },
+        }),
         run: async () => Ok({ result: 'tool result' }),
       };
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Test tool mock with simplified interface
-      agent.addTool(mockTool as any);
+      agent.addTool(mockTool);
       // No error means success - tools are protected so we can't inspect them directly
     });
   });

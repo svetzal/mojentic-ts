@@ -16,7 +16,7 @@
  * Press Ctrl+C to exit
  */
 
-import * as readline from 'readline';
+import * as readline from 'node:readline';
 import { LlmBroker, ChatSession } from '../src';
 import { OllamaGateway } from '../src/llm/gateways/ollama';
 import { DateResolverTool } from '../src/llm/tools/date-resolver';

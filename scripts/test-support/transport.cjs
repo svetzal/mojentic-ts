@@ -4,7 +4,7 @@ const { Readable } = require('node:stream');
 const endpoints = new Map();
 let nextPort = 10000;
 
-function createEndpoint(handler = () => {}) {
+function createEndpoint(handler = () => undefined) {
   const endpoint = {
     activate(_port, _host, ready) {
       this.port = nextPort++;
@@ -14,7 +14,9 @@ function createEndpoint(handler = () => {}) {
     address() {
       return { port: this.port };
     },
-    closeAllConnections() {},
+    closeAllConnections() {
+      // Scripted exchanges hold no connections.
+    },
     close(done) {
       endpoints.delete(`http://127.0.0.1:${this.port}`);
       done();
@@ -114,8 +116,7 @@ async function dispatch(url, options = {}) {
 }
 function install(Transport) {
   globalThis.fetch = dispatch;
-  Transport.prototype.send = function (url, headers, body, signal) {
-    return dispatch(url, { method: 'POST', headers, body, signal });
-  };
+  Transport.prototype.send = (url, headers, body, signal) =>
+    dispatch(url, { method: 'POST', headers, body, signal });
 }
 module.exports = { createEndpoint, dispatch, install };

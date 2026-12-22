@@ -6,8 +6,8 @@
  * Mojentic implementations (Python, Elixir, Rust).
  */
 
-import { ToolArgs, ToolResult } from '../llm/tools';
-import { RealtimeVoiceConfig } from './config';
+import type { ToolArgs, ToolResult } from '../llm/tools';
+import type { RealtimeVoiceConfig } from './config';
 
 /**
  * Token usage reported when a response turn completes.

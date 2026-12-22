@@ -6,7 +6,7 @@
  * `providerExtras`.
  */
 
-import { LlmTool } from '../llm/tools';
+import type { LlmTool } from '../llm/tools';
 
 /**
  * Built-in voice options OpenAI's Realtime API exposes.

@@ -45,7 +45,7 @@ async function main() {
   }
 
   // Try another example
-  console.log('\n' + '='.repeat(60) + '\n');
+  console.log(`\n${'='.repeat(60)}\n`);
 
   const messages2 = [
     Message.system(

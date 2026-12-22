@@ -1,7 +1,7 @@
 /** Evidence and errors for a completion that the provider has ended. */
 
 import type { GatewayResponse } from './models';
-import { CompletionEvidence, StreamEventError } from './stream-events';
+import { type CompletionEvidence, StreamEventError } from './stream-events';
 
 /** The evidence in a complete gateway response. */
 export function completionEvidenceOf(response: GatewayResponse): CompletionEvidence {

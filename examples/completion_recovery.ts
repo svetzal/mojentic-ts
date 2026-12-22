@@ -1,12 +1,12 @@
 /** Supply harness-owned admission; this example never starts live inference on import. */
 import {
-  ChatSession,
-  LlmBroker,
-  LlmMessage,
-  RecoveryAdmission,
+  type ChatSession,
+  type LlmBroker,
+  type LlmMessage,
+  type RecoveryAdmission,
   RecoveryError,
-  RecoveryOptions,
-  Result,
+  type RecoveryOptions,
+  type Result,
 } from '../src';
 
 /** Recover only a completion; the caller retains responsibility for remote ownership checks. */

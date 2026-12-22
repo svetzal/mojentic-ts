@@ -7,8 +7,8 @@
 
 import { randomUUID } from 'node:crypto';
 
-import { CompletionConfig, StreamChunk, ToolCall } from '../models';
-import { ToolDescriptor } from '../tools';
+import type { CompletionConfig, StreamChunk, ToolCall } from '../models';
+import type { ToolDescriptor } from '../tools';
 
 /** A tool as the chat completions API receives it. */
 export interface OpenAITool {

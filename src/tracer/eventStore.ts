@@ -2,7 +2,7 @@
  * Event store for capturing and querying tracer events.
  */
 
-import { TracerEvent, TracerEventConstructor } from './tracerEvents';
+import type { TracerEvent, TracerEventConstructor } from './tracerEvents';
 
 /**
  * Filter options for querying events.

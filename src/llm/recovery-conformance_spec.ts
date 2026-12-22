@@ -2,23 +2,23 @@
 import { strict as assert } from 'node:assert';
 import { inspect } from 'node:util';
 import type { TransportRequest, TransportResponse } from '../../scripts/test-support/transport.cjs';
-import { createEndpoint, Endpoint } from '../../scripts/test-support/transport.cjs';
+import { createEndpoint, type Endpoint } from '../../scripts/test-support/transport.cjs';
 import { LlmBroker } from './broker';
 import { ChatSession } from './chat-session';
-import { LlmGateway } from './gateway';
-import { CompletionConfig, Message } from './models';
+import type { LlmGateway } from './gateway';
+import { type CompletionConfig, Message } from './models';
 import { OllamaGateway } from './gateways/ollama';
 import { OMLXGateway } from './gateways/omlx';
 import { OpenAIGateway } from './gateways/openai';
 import {
   RecoveryError,
-  RecoveryEvent,
-  RecoveryOptions,
-  RecoveryWireEvent,
+  type RecoveryEvent,
+  type RecoveryOptions,
+  type RecoveryWireEvent,
   inspectRecoveryFailure,
 } from './recovery';
-import { Err, Ok, Result } from '../error';
-import { LlmTool } from './tools';
+import { Err, Ok, type Result } from '../error';
+import type { LlmTool } from './tools';
 import { RecoveryPolicyError } from '../index';
 import typedErrorContracts from './recovery-typed-errors-v1.json';
 import { StreamEventError } from './stream-events';
@@ -193,7 +193,7 @@ describe.each(providers)('$name public HTTP recovery', (provider) => {
   });
   const boundaryCalls = (
     recovery: RecoveryOptions,
-    inspectEventError: (error: StreamEventError) => void = () => {}
+    inspectEventError: (error: StreamEventError) => void = () => undefined
   ): Map<string, () => Promise<Result<unknown, Error>>> => {
     const gateway = provider.gateway(url);
     const broker = new LlmBroker('gpt-4o', gateway);
@@ -224,7 +224,7 @@ describe.each(providers)('$name public HTTP recovery', (provider) => {
     const sessionCall = async (streaming: boolean): Promise<Result<unknown, Error>> => {
       const session = new ChatSession(broker, {
         temperature: 0,
-        tokenizerGateway: { encode: () => [], decode: () => '', free: () => {} },
+        tokenizerGateway: { encode: () => [], decode: () => '', free: () => undefined },
       });
       try {
         if (streaming) {
@@ -377,7 +377,7 @@ describe.each(providers)('$name public HTTP recovery', (provider) => {
               : { model: 'test', choices: [{ message: { content: '' }, finish_reason: 'length' }] };
           const frame =
             provider.name === 'ollama'
-              ? JSON.stringify(ordinary) + '\n'
+              ? `${JSON.stringify(ordinary)}\n`
               : 'data: ' +
                 JSON.stringify({
                   model: 'test',
@@ -422,7 +422,7 @@ describe.each(providers)('$name public HTTP recovery', (provider) => {
       replies = [
         (response) => {
           response.writeHead(200, { 'Content-Type': 'application/json' });
-          response.end(JSON.stringify(provider.success('payload-secret')) + '\n');
+          response.end(`${JSON.stringify(provider.success('payload-secret'))}\n`);
         },
       ];
       const original = new TypeError('credential-secret capture');
@@ -754,7 +754,7 @@ describe.each(providers)('$name public HTTP recovery', (provider) => {
         ),
         jsonReply(200, provider.success(content)),
       ];
-      const sleeper = jest.fn(async () => {});
+      const sleeper = jest.fn(async () => undefined);
 
       const result = await call(
         operation,
@@ -799,7 +799,7 @@ describe.each(providers)('$name public HTTP recovery', (provider) => {
           ),
           jsonReply(200, provider.success(content)),
         ];
-        const sleeper = jest.fn(async () => {});
+        const sleeper = jest.fn(async () => undefined);
         const result = await call(
           operation,
           policy({
@@ -895,16 +895,16 @@ describe.each(providers)('$name public HTTP recovery', (provider) => {
               phase === 'admission'
                 ? async () => {
                     reached.resolve();
-                    return new Promise<'allow'>(() => {});
+                    return new Promise<'allow'>(() => undefined);
                   }
                 : async () => 'allow',
             sleep:
               phase === 'backoff'
                 ? async () => {
                     reached.resolve();
-                    return new Promise<void>(() => {});
+                    return new Promise<void>(() => undefined);
                   }
-                : async () => {},
+                : async () => undefined,
           })
         );
         await reached.promise;
@@ -1132,7 +1132,7 @@ describe.each(providers)('$name public HTTP recovery', (provider) => {
             budgetMs: 20,
             admit: async (context) => {
               admissionSignal = context.signal;
-              return new Promise<'allow'>(() => {});
+              return new Promise<'allow'>(() => undefined);
             },
           })
         )
@@ -1665,9 +1665,9 @@ describe.each(providers)('$name public HTTP recovery', (provider) => {
         jsonReply(200, provider.success('answer')),
       ];
       const session = new ChatSession(new LlmBroker('gpt-4o', provider.gateway(url)), {
-        tokenizerGateway: { encode: () => [], decode: () => '', free: () => {} },
+        tokenizerGateway: { encode: () => [], decode: () => '', free: () => undefined },
       });
-      const sleeper = jest.fn(async () => {});
+      const sleeper = jest.fn(async () => undefined);
       try {
         const result = await session
           .send(
@@ -1726,13 +1726,15 @@ describe.each(providers)('$name public HTTP recovery', (provider) => {
       jsonReply(200, provider.success('answer')),
     ];
     const session = new ChatSession(new LlmBroker('gpt-4o', provider.gateway(url)), {
-      tokenizerGateway: { encode: () => [], decode: () => '', free: () => {} },
+      tokenizerGateway: { encode: () => [], decode: () => '', free: () => undefined },
     });
     try {
-      const result = await session.send('payload-secret', policy({ admit: async () => {} })).then(
-        (value) => Ok(value),
-        (error: Error) => Err(error)
-      );
+      const result = await session
+        .send('payload-secret', policy({ admit: async () => undefined }))
+        .then(
+          (value) => Ok(value),
+          (error: Error) => Err(error)
+        );
       const error = failed(result);
 
       expect(error.outcome).toBe('admission_no_decision');
@@ -1758,7 +1760,7 @@ describe.each(providers)('$name public HTTP recovery', (provider) => {
       });
       const broker = new LlmBroker('gpt-4o', provider.gateway(url));
       const session = new ChatSession(broker, {
-        tokenizerGateway: { encode: () => [], decode: () => '', free: () => {} },
+        tokenizerGateway: { encode: () => [], decode: () => '', free: () => undefined },
       });
 
       const result =
@@ -1903,7 +1905,7 @@ describe.each(providers)('$name public HTTP recovery', (provider) => {
       const broker = new LlmBroker('gpt-4o', provider.gateway(url));
       const session = new ChatSession(broker, {
         tools: [tool],
-        tokenizerGateway: { encode: () => [], decode: () => '', free: () => {} },
+        tokenizerGateway: { encode: () => [], decode: () => '', free: () => undefined },
       });
       const recovery = policy({ maxAttempts: 2 });
       const result =
@@ -1967,7 +1969,7 @@ describe.each(providers)('$name public HTTP recovery', (provider) => {
     const session = new ChatSession(new LlmBroker('gpt-4o', provider.gateway(url)), {
       tools: [tool],
       temperature: 0,
-      tokenizerGateway: { encode: () => [], decode: () => '', free: () => {} },
+      tokenizerGateway: { encode: () => [], decode: () => '', free: () => undefined },
     });
     try {
       const result = await session

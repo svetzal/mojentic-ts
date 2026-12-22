@@ -5,8 +5,8 @@
  * can stay independent of concurrency policy.
  */
 
-import { Result, isOk } from '../../error';
-import { LlmTool, ToolArgs, ToolResult } from './tool';
+import { type Result, isOk } from '../../error';
+import type { LlmTool, ToolArgs, ToolResult } from './tool';
 
 /**
  * A single tool call to execute, identified by an opaque id.

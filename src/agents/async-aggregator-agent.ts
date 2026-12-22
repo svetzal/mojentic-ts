@@ -2,9 +2,9 @@
  * Async Aggregator Agent - Collects and processes multiple related events
  */
 
-import { BaseAsyncAgent } from './base-async-agent';
-import { Event } from './event';
-import { Result, Ok, Err } from '../error';
+import type { BaseAsyncAgent } from './base-async-agent';
+import type { Event } from './event';
+import { type Result, Ok, Err } from '../error';
 
 /**
  * Resolver function signature for waiting promises

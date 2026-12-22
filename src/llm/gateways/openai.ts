@@ -4,16 +4,16 @@
  */
 
 import { z } from 'zod';
-import { ModelContextWindow } from '../model-context';
+import type { ModelContextWindow } from '../model-context';
 import {
-  CompletionRecoveryCapabilities,
+  type CompletionRecoveryCapabilities,
   providerRecoveryCapabilities,
 } from '../recovery-capabilities';
-import { CompletionApi, LlmGateway } from '../gateway';
-import { LlmMessage, CompletionConfig, GatewayResponse, StreamChunk } from '../models';
-import { LlmStreamEvent } from '../stream-events';
-import { ToolDescriptor } from '../tools';
-import { Result, Ok, Err, GatewayError, ValidationError } from '../../error';
+import type { CompletionApi, LlmGateway } from '../gateway';
+import type { LlmMessage, CompletionConfig, GatewayResponse, StreamChunk } from '../models';
+import type { LlmStreamEvent } from '../stream-events';
+import type { ToolDescriptor } from '../tools';
+import { type Result, Ok, Err, GatewayError, ValidationError } from '../../error';
 import { OpenAIChatCompletions } from './openai-chat-completions';
 import { OpenAIConnection } from './openai-connection';
 import { getModelRegistry } from './openai-model-registry';

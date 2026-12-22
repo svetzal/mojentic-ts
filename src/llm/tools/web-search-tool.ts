@@ -2,8 +2,8 @@
  * Web search tool - searches the web using DuckDuckGo
  */
 
-import { BaseTool, ToolArgs, ToolDescriptor, ToolResult } from './tool';
-import { Ok, Err, Result } from '../../error';
+import { BaseTool, type ToolArgs, type ToolDescriptor, type ToolResult } from './tool';
+import { Ok, Err, type Result } from '../../error';
 
 /**
  * Search result interface
@@ -84,8 +84,8 @@ export class WebSearchTool extends BaseTool {
     const resultPattern =
       /<tr>\s*<td[^>]*valign="top"[^>]*>\d+\.<\/td>\s*<td[^>]*>[\s\S]*?<a[^>]*href="([^"]+)"[^>]*>(.*?)<\/a>(?:<br\s*\/?>|\s*)([\s\S]*?)<\/td>\s*<\/tr>/gi;
 
-    let match;
-    while ((match = resultPattern.exec(html)) !== null && results.length < this.maxResults) {
+    let match = resultPattern.exec(html);
+    while (match !== null && results.length < this.maxResults) {
       const url = this.decodeHtmlEntities(match[1].trim());
       const title = this.stripHtmlTags(this.decodeHtmlEntities(match[2].trim()));
       const snippet = this.stripHtmlTags(this.decodeHtmlEntities(match[3].trim()));
@@ -94,6 +94,8 @@ export class WebSearchTool extends BaseTool {
       if (url && title && snippet) {
         results.push({ title, url, snippet });
       }
+
+      match = resultPattern.exec(html);
     }
 
     return results;

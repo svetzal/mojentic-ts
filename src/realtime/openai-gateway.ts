@@ -6,17 +6,17 @@
  * no audio decoding — those live in the broker.
  */
 
-import { randomUUID } from 'crypto';
-import { Err, Ok, Result } from '../error';
-import { RealtimeVoiceConfig } from './config';
-import {
+import { randomUUID } from 'node:crypto';
+import { Err, Ok, type Result } from '../error';
+import type { RealtimeVoiceConfig } from './config';
+import type {
   ClientRealtimeEvent,
   RealtimeGatewaySession,
   RealtimeVoiceGateway,
   ServerRealtimeEvent,
 } from './gateway';
 import { parseServerEvent } from './schemas';
-import { RealtimeTransport, WebSocketTransport } from './transport';
+import { type RealtimeTransport, WebSocketTransport } from './transport';
 
 const DEFAULT_OPENAI_REALTIME_URL = 'wss://api.openai.com/v1/realtime';
 

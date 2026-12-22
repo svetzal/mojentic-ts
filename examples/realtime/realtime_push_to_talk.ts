@@ -8,7 +8,7 @@
  * Run: `npm run example:realtime-ptt -- input.wav`
  */
 
-import { promises as fs } from 'fs';
+import { promises as fs } from 'node:fs';
 import { OpenAIRealtimeGateway, RealtimeVoiceBroker } from '../../src';
 import { isOk } from '../../src/error';
 

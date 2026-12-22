@@ -4,12 +4,12 @@
  * This agent generates the final answer based on accumulated context.
  */
 
-import { BaseAsyncAgent } from '../../agents/base-async-agent';
-import { Event } from '../../agents/event';
-import { Result, Ok, isOk } from '../../error';
-import { LlmBroker } from '../../llm/broker';
+import type { BaseAsyncAgent } from '../../agents/base-async-agent';
+import type { Event } from '../../agents/event';
+import { type Result, Ok, isOk } from '../../error';
+import type { LlmBroker } from '../../llm/broker';
 import { Message } from '../../llm/models';
-import { FinishAndSummarize, FailureOccurred } from './events';
+import type { FinishAndSummarize, FailureOccurred } from './events';
 import { formatCurrentContext } from './formatters';
 
 /**
@@ -59,11 +59,11 @@ export class SummarizationAgent implements BaseAsyncAgent {
 
       const response = result.value;
 
-      console.log('\n' + '='.repeat(80));
+      console.log(`\n${'='.repeat(80)}`);
       console.log('FINAL ANSWER:');
       console.log('='.repeat(80));
       console.log(response);
-      console.log('='.repeat(80) + '\n');
+      console.log(`${'='.repeat(80)}\n`);
 
       // This is a terminal event - return empty list to stop the loop
       return Ok([]);

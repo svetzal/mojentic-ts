@@ -1,5 +1,9 @@
-import { effectiveContextWindow, getModelContextWindow, ModelContextWindow } from './model-context';
-import { LlmGateway } from './gateway';
+import {
+  effectiveContextWindow,
+  getModelContextWindow,
+  type ModelContextWindow,
+} from './model-context';
+import type { LlmGateway } from './gateway';
 import { Err, GatewayError, Ok } from '../error';
 import { OpenAIGateway } from './gateways/openai';
 import { getModelRegistry, ModelType } from './gateways/openai-model-registry';

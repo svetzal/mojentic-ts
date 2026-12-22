@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import { createEndpoint } from '../../scripts/test-support/transport.cjs';
 import { OllamaGateway } from './gateways/ollama';
 import { Message } from './models';
-import { RecoveryError, RecoveryEvent, RecoveryWireEvent } from './recovery';
+import { RecoveryError, type RecoveryEvent, type RecoveryWireEvent } from './recovery';
 
 it('replacement proof preserves exact public Ollama wire evidence and typed history on paused cancellation', async () => {
   const requests: Buffer[] = [];

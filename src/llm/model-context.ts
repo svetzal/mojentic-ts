@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Ok, Result } from '../error';
+import { Ok, type Result } from '../error';
 import type { LlmGateway } from './gateway';
 import type { CompletionConfig } from './models';
 

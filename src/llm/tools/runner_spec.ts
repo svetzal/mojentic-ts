@@ -2,9 +2,16 @@
  * Tests for tool runners (serial + parallel).
  */
 
-import { ParallelToolRunner, SerialToolRunner, ToolCallExecution } from './runner';
-import { BaseTool, LlmTool, ToolArgs, ToolDescriptor, ToolResult, ToolRunCtx } from './tool';
-import { Err, Ok, Result } from '../../error';
+import { ParallelToolRunner, SerialToolRunner, type ToolCallExecution } from './runner';
+import {
+  BaseTool,
+  type LlmTool,
+  type ToolArgs,
+  type ToolDescriptor,
+  type ToolResult,
+  type ToolRunCtx,
+} from './tool';
+import { Err, Ok, type Result } from '../../error';
 
 let sequence = 0;
 

@@ -1,12 +1,12 @@
 /** Public oMLX protocol fixtures through an in-process HTTP transport double. */
 
-import * as fs from 'fs';
-import { createEndpoint, Endpoint } from '../../../scripts/test-support/transport.cjs';
-import * as path from 'path';
+import * as fs from 'node:fs';
+import { createEndpoint, type Endpoint } from '../../../scripts/test-support/transport.cjs';
+import * as path from 'node:path';
 import { OMLXGateway } from './omlx';
 import { Message } from '../models';
-import { LlmStreamEvent } from '../stream-events';
-import { Result, isOk } from '../../error';
+import type { LlmStreamEvent } from '../stream-events';
+import { type Result, isOk } from '../../error';
 
 const MODEL = 'Qwen3.8-27B-MLX-8bit';
 const WARNING = '199 omlx "json_schema grammar unavailable; enforced by prompt instructions"';

@@ -1,8 +1,8 @@
-import { createEndpoint, Endpoint } from '../../scripts/test-support/transport.cjs';
+import { createEndpoint, type Endpoint } from '../../scripts/test-support/transport.cjs';
 import { z } from 'zod';
 import {
-  CompletionConfig,
-  LlmGateway,
+  type CompletionConfig,
+  type LlmGateway,
   Message,
   OllamaGateway,
   OMLXGateway,
@@ -10,7 +10,7 @@ import {
   unwrap,
   QWEN3_8_REASONING_PROFILE,
   LlmBroker,
-  LlmTool,
+  type LlmTool,
   Ok,
 } from '../index';
 import profileJson from './gateways/__fixtures__/reasoning-profiles-v1.json';

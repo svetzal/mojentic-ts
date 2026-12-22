@@ -1,4 +1,4 @@
-import { StreamChunk } from '../models';
+import type { StreamChunk } from '../models';
 import { parseOpenAILegacyStream } from './openai-chat-protocol';
 
 async function* lines(frames: readonly string[]): AsyncGenerator<string> {

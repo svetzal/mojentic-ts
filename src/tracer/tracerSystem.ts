@@ -4,18 +4,18 @@
  * This provides a central system for recording, filtering, and querying tracer events.
  */
 
-import { EventStore, FilterOptions } from './eventStore';
+import { EventStore, type FilterOptions } from './eventStore';
 import {
-  TracerEvent,
-  TracerEventConstructor,
+  type TracerEvent,
+  type TracerEventConstructor,
   LLMCallTracerEvent,
   LLMResponseTracerEvent,
-  LlmResponseEvidence,
+  type LlmResponseEvidence,
   ToolCallTracerEvent,
   ToolBatchTracerEvent,
   AgentInteractionTracerEvent,
 } from './tracerEvents';
-import { ToolCall } from '../llm/models';
+import type { ToolCall } from '../llm/models';
 
 /**
  * Central system for capturing and querying tracer events.

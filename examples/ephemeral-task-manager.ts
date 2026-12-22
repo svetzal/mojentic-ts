@@ -6,7 +6,7 @@
 
 import { LlmBroker } from '../src/llm/broker';
 import { OllamaGateway } from '../src/llm/gateways/ollama';
-import { LlmMessage, MessageRole } from '../src/llm/models';
+import { type LlmMessage, MessageRole } from '../src/llm/models';
 import { TaskList, allTools } from '../src/llm/tools/ephemeral-task-manager';
 
 async function main() {

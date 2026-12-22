@@ -1,5 +1,5 @@
 import { createEndpoint } from '../../scripts/test-support/transport.cjs';
-import { LlmBroker, OMLXGateway, Message, LlmTool, Ok, unwrap } from '../index';
+import { LlmBroker, OMLXGateway, Message, type LlmTool, Ok, unwrap } from '../index';
 
 it('retains exact completed native reasoning in the streaming continuation wire', async () => {
   const bodies: Record<string, unknown>[] = [];

@@ -96,7 +96,7 @@ Use the specialists when their expertise is relevant. You can call multiple spec
     console.error('Error:', result1.error.message);
   }
 
-  console.log('\n' + '='.repeat(60));
+  console.log(`\n${'='.repeat(60)}`);
   console.log('Example 2: Combined Query');
   console.log('='.repeat(60));
   console.log('Question: What day is tomorrow and what year did World War II end?\n');
@@ -113,7 +113,7 @@ Use the specialists when their expertise is relevant. You can call multiple spec
     console.error('Error:', result2.error.message);
   }
 
-  console.log('\n' + '='.repeat(60));
+  console.log(`\n${'='.repeat(60)}`);
   console.log('Example 3: General Knowledge Query');
   console.log('='.repeat(60));
   console.log('Question: What is TypeScript and why is it useful?\n');
@@ -128,7 +128,7 @@ Use the specialists when their expertise is relevant. You can call multiple spec
     console.error('Error:', result3.error.message);
   }
 
-  console.log('\n' + '='.repeat(60));
+  console.log(`\n${'='.repeat(60)}`);
   console.log('Example 4: Complex Multi-Specialist Query');
   console.log('='.repeat(60));
   console.log(

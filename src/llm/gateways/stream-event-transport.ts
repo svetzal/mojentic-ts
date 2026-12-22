@@ -9,10 +9,10 @@ import { incompleteCompletion } from '../completion-evidence';
  */
 
 import {
-  CompletionEvidence,
-  LlmStreamEvent,
+  type CompletionEvidence,
+  type LlmStreamEvent,
   StreamEventError,
-  StreamEventErrorReason,
+  type StreamEventErrorReason,
 } from '../stream-events';
 
 /** The result of parsing one line: events to yield and the evidence gathered so far. */
