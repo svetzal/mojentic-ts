@@ -152,6 +152,236 @@ describe('FilesystemGateway file names', () => {
   });
 });
 
+describe('FilesystemGateway symbolic links', () => {
+  let tempDir: string;
+  let sandbox: string;
+  let outside: string;
+  let gateway: FilesystemGateway;
+  const escapes = 'attempts to escape the sandbox';
+  const link = (target: string, ...name: string[]) =>
+    fs.symlinkSync(target, path.join(sandbox, ...name));
+
+  beforeEach(() => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'file-manager-links-'));
+    sandbox = path.join(tempDir, 'sb');
+    outside = path.join(tempDir, 'out');
+    fs.mkdirSync(path.join(sandbox, 'real'), { recursive: true });
+    fs.mkdirSync(path.join(outside, 'deep'), { recursive: true });
+    fs.writeFileSync(path.join(sandbox, 'real', 'inside.txt'), 'inside');
+    fs.writeFileSync(path.join(outside, 'secret.txt'), 'secret');
+    gateway = new FilesystemGateway(sandbox);
+  });
+
+  afterEach(() => {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  describe('that lead outside', () => {
+    it('should refuse to read a linked file', () => {
+      link(path.join(outside, 'secret.txt'), 'file-link');
+
+      expect(() => gateway.read('.', 'file-link')).toThrow(escapes);
+    });
+
+    it('should refuse to search a linked file', () => {
+      link(path.join(outside, 'secret.txt'), 'file-link');
+
+      expect(() => gateway.findLinesMatching('.', 'file-link', 'secret')).toThrow(escapes);
+    });
+
+    it('should refuse to read a file below a linked directory', () => {
+      link(outside, 'dir-link');
+
+      expect(() => gateway.read('dir-link', 'secret.txt')).toThrow(escapes);
+    });
+
+    it('should refuse a relative link', () => {
+      link('../out/secret.txt', 'file-link');
+
+      expect(() => gateway.read('.', 'file-link')).toThrow(escapes);
+    });
+
+    it('should refuse a chain of links', () => {
+      link(outside, 'first');
+      link('first', 'second');
+
+      expect(() => gateway.read('second', 'secret.txt')).toThrow(escapes);
+    });
+
+    it('should refuse to list a linked directory', () => {
+      link(outside, 'dir-link');
+
+      expect(() => gateway.ls('dir-link')).toThrow(escapes);
+    });
+
+    it.each([
+      ['listAllFiles', () => gateway.listAllFiles('dir-link')],
+      ['findFilesByGlob', () => gateway.findFilesByGlob('dir-link', '*')],
+      ['findFilesContaining', () => gateway.findFilesContaining('dir-link', 'secret')],
+    ])('should refuse to start %s in a linked directory', (_name, search) => {
+      link(outside, 'dir-link');
+
+      expect(search).toThrow(escapes);
+    });
+
+    it('should refuse to write through a linked file', () => {
+      link(path.join(outside, 'secret.txt'), 'file-link');
+
+      expect(() => gateway.write('.', 'file-link', 'changed')).toThrow(escapes);
+      expect(fs.readFileSync(path.join(outside, 'secret.txt'), 'utf-8')).toBe('secret');
+    });
+
+    it('should refuse to write a new file below a linked directory', () => {
+      link(outside, 'dir-link');
+
+      expect(() => gateway.write('dir-link', 'new.txt', 'text')).toThrow(escapes);
+      expect(fs.existsSync(path.join(outside, 'new.txt'))).toBe(false);
+    });
+
+    it('should refuse to write through a dangling link', () => {
+      link(path.join(outside, 'new.txt'), 'dangling');
+
+      expect(() => gateway.write('.', 'dangling', 'text')).toThrow(escapes);
+      expect(fs.existsSync(path.join(outside, 'new.txt'))).toBe(false);
+    });
+
+    it('should refuse a dangling link whose target passes through another link', () => {
+      link(path.join(outside, 'deep'), 'deep-link');
+      link('deep-link/../new.txt', 'dangling');
+
+      expect(() => gateway.write('.', 'dangling', 'text')).toThrow(escapes);
+    });
+
+    it('should refuse to create a directory below a linked directory', async () => {
+      link(outside, 'dir-link');
+
+      const result = await new CreateDirectoryTool(gateway).run({ path: 'dir-link/a/b' });
+
+      expect(result).toEqual({
+        ok: false,
+        error: new Error('Path dir-link/a/b attempts to escape the sandbox'),
+      });
+      expect(fs.existsSync(path.join(outside, 'a'))).toBe(false);
+    });
+
+    it('should return the refusal as an error of the read tool', async () => {
+      link(path.join(outside, 'secret.txt'), 'file-link');
+
+      const result = await new ReadFileTool(gateway).run({ path: 'file-link' });
+
+      expect(result).toEqual({
+        ok: false,
+        error: new Error('Path file-link attempts to escape the sandbox'),
+      });
+    });
+  });
+
+  describe('that stay inside', () => {
+    it('should read a linked file', () => {
+      link('real/inside.txt', 'file-link');
+
+      expect(gateway.read('.', 'file-link')).toBe('inside');
+    });
+
+    it('should list a linked directory', () => {
+      link('real', 'dir-link');
+
+      expect(gateway.ls('dir-link')).toEqual([path.join('dir-link', 'inside.txt')]);
+    });
+
+    it('should write a new file below a linked directory', () => {
+      link('real', 'dir-link');
+
+      gateway.write('dir-link', 'new.txt', 'text');
+
+      expect(fs.readFileSync(path.join(sandbox, 'real', 'new.txt'), 'utf-8')).toBe('text');
+    });
+
+    it('should write through a dangling link', () => {
+      link('real/new.txt', 'dangling');
+
+      gateway.write('.', 'dangling', 'text');
+
+      expect(fs.readFileSync(path.join(sandbox, 'real', 'new.txt'), 'utf-8')).toBe('text');
+    });
+
+    it('should work when the base path is a link', () => {
+      fs.symlinkSync(sandbox, path.join(tempDir, 'base-link'));
+      const linked = new FilesystemGateway(path.join(tempDir, 'base-link'));
+
+      linked.write('real', 'new.txt', 'text');
+
+      expect(linked.read('real', 'new.txt')).toBe('text');
+    });
+
+    it('should create nested directories in a new folder', async () => {
+      const result = await new CreateDirectoryTool(gateway).run({ path: 'a/b/c' });
+
+      expect(result.ok).toBe(true);
+      expect(gateway.ls('a/b')).toEqual([path.join('a', 'b', 'c')]);
+    });
+
+    it('should give the usual error for a file in a folder that does not exist', () => {
+      expect(() => gateway.write('missing', 'new.txt', 'text')).toThrow('ENOENT');
+    });
+  });
+
+  describe('in recursive searches', () => {
+    const searches: Array<[string, (start: string) => string[]]> = [
+      ['listAllFiles', (start) => gateway.listAllFiles(start)],
+      ['findFilesByGlob', (start) => gateway.findFilesByGlob(start, '*')],
+      ['findFilesContaining', (start) => gateway.findFilesContaining(start, 'inside|secret')],
+    ];
+    const inside = path.join('real', 'inside.txt');
+
+    it.each(searches)('should skip outside links in %s', (_name, search) => {
+      link(outside, 'dir-link');
+      link(path.join(outside, 'secret.txt'), 'file-link');
+
+      expect(search('.')).toEqual([inside]);
+    });
+
+    it.each(searches)('should skip dangling links in %s', (_name, search) => {
+      link('nowhere', 'dangling');
+
+      expect(search('.')).toEqual([inside]);
+    });
+
+    it.each(searches)('should stop at link cycles in %s', (_name, search) => {
+      link('..', 'real', 'up');
+      link('self', 'self');
+
+      expect(search('.')).toEqual([inside]);
+    });
+
+    it.each(searches)('should include a linked file that stays inside in %s', (_name, search) => {
+      link('real/inside.txt', 'file-link');
+
+      expect(search('.').sort()).toEqual(['file-link', inside]);
+    });
+
+    it.each(searches)('should give a directory once, by its own path, in %s', (_name, search) => {
+      link('real', 'a-link');
+
+      expect(search('.')).toEqual([inside]);
+    });
+
+    it.each(searches)(
+      'should follow a link to another folder of the sandbox in %s',
+      (_n, search) => {
+        fs.mkdirSync(path.join(sandbox, 'other'));
+        link('../real', 'other', 'dir-link');
+
+        expect(search('other')).toEqual([path.join('other', 'dir-link', 'inside.txt')]);
+      }
+    );
+
+    it.each(searches)('should give nothing below a file in %s', (_name, search) => {
+      expect(search('real/inside.txt/below')).toEqual([]);
+    });
+  });
+});
+
 describe('FilesystemGateway', () => {
   let tempDir: string;
   let gateway: FilesystemGateway;

@@ -3,37 +3,64 @@ import * as path from 'node:path';
 import { BaseTool } from './tool';
 import { type Result, Ok, Err } from '../../error';
 import type { ToolArgs, ToolResult, ToolDescriptor } from './tool';
+import { isWithin, resolveRealPath } from './sandbox-path';
+
+/** A file that a recursive walk found. */
+interface FoundFile {
+  readonly fullPath: string;
+  readonly relativePath: string;
+  readonly isRegularFile: boolean;
+}
+
+/** A directory to walk, with the location that it leads to. */
+interface WalkDirectory {
+  readonly fullPath: string;
+  readonly realPath: string;
+}
 
 /**
  * A gateway for interacting with the filesystem within a sandboxed base path.
  *
- * This class provides safe filesystem operations that are restricted to a
- * specific base directory, preventing path traversal attacks.
+ * Every path is checked twice: as written, and after its symbolic links are followed.
+ * A path that leaves the base path in either form is refused. Links that stay inside work.
+ * The recursive methods skip links that lead outside, lead nowhere or form a cycle, and
+ * visit each directory once.
+ *
+ * Limits: the check and the use of a path are separate steps. Another process that can
+ * change the sandbox can replace a file or directory with a link between them. A hard link
+ * to an outside file looks like any other file. Where untrusted processes share the
+ * directory, use the isolation of the operating system too.
  */
 export class FilesystemGateway {
+  private readonly realBasePath: string;
+
   constructor(private basePath: string) {
-    // biome-ignore lint/plugin/nonLiteralFsPath: Constructor validates base path for sandbox
+    // biome-ignore lint/plugin/nonLiteralFsPath: The application chooses the base path, not the model
     if (!fs.existsSync(basePath) || !fs.statSync(basePath).isDirectory()) {
       throw new Error(`Base path ${basePath} is not a directory`);
     }
     this.basePath = path.normalize(path.resolve(basePath));
+    this.realBasePath = resolveRealPath(this.basePath);
   }
 
   /**
-   * Resolves a path relative to the base path and ensures it stays within the sandbox.
+   * Resolves a path relative to the base path and ensures it stays within the sandbox,
+   * also after its symbolic links are followed. The path does not have to exist.
+   *
+   * @returns The absolute path as written, with its links not replaced
+   * @throws If the path, or the place that it leads to, is outside the sandbox
    */
   resolvePath(relativePath: string): string {
     const resolved = path.resolve(this.basePath, relativePath);
-    const normalized = path.normalize(resolved);
 
     if (
-      normalized !== this.basePath &&
-      !normalized.startsWith(path.join(this.basePath, path.sep))
+      !isWithin(this.basePath, resolved) ||
+      !isWithin(this.realBasePath, resolveRealPath(resolved))
     ) {
       throw new Error(`Path ${relativePath} attempts to escape the sandbox`);
     }
 
-    return normalized;
+    return resolved;
   }
 
   /**
@@ -49,7 +76,7 @@ export class FilesystemGateway {
    */
   ls(relativePath: string): string[] {
     const resolvedPath = this.resolvePath(relativePath);
-    // biome-ignore lint/plugin/nonLiteralFsPath: Path validated by resolvePath sandbox check
+    // biome-ignore lint/plugin/nonLiteralFsPath: resolvePath checks the path and its links against the sandbox
     const entries = fs.readdirSync(resolvedPath);
 
     return entries.map((entry: string) => {
@@ -62,33 +89,72 @@ export class FilesystemGateway {
    * Lists all files recursively in a directory.
    */
   listAllFiles(relativePath: string): string[] {
-    const resolvedPath = this.resolvePath(relativePath);
-    const files: string[] = [];
+    return this.walkFiles(relativePath).map((file) => file.relativePath);
+  }
 
-    this.collectFilesRecursively(resolvedPath, files);
+  /**
+   * Finds all files below a directory. Linked directories come last, so that a file that
+   * is also reached without a link has its own path in the result.
+   */
+  private walkFiles(relativePath: string): FoundFile[] {
+    const start = this.resolvePath(relativePath);
+    // biome-ignore lint/plugin/nonLiteralFsPath: resolvePath checks the path and its links against the sandbox
+    if (!fs.existsSync(start) || !fs.statSync(start).isDirectory()) return [];
+
+    const directories: WalkDirectory[] = [{ fullPath: start, realPath: resolveRealPath(start) }];
+    const visited = new Set<string>();
+    const files: FoundFile[] = [];
+
+    // The walk adds the linked directories that it finds to the list.
+    for (const directory of directories) {
+      this.walkDirectory(directory, visited, files, directories);
+    }
 
     return files;
   }
 
-  private collectFilesRecursively(dir: string, files: string[]): void {
-    // biome-ignore lint/plugin/nonLiteralFsPath: Path validated by resolvePath sandbox check
-    if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
-      return;
-    }
+  private walkDirectory(
+    { fullPath: directory, realPath }: WalkDirectory,
+    visited: Set<string>,
+    files: FoundFile[],
+    linkedDirectories: WalkDirectory[]
+  ): void {
+    if (visited.has(realPath)) return;
+    visited.add(realPath);
 
-    // biome-ignore lint/plugin/nonLiteralFsPath: Path validated by resolvePath sandbox check
-    const entries = fs.readdirSync(dir);
+    // biome-ignore lint/plugin/nonLiteralFsPath: walkFiles checks the start, and links are checked before they are added
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const fullPath = path.join(directory, entry.name);
+      const found = {
+        fullPath,
+        relativePath: path.relative(this.basePath, fullPath),
+      };
 
-    for (const entry of entries) {
-      const fullPath = path.join(dir, entry);
-      // biome-ignore lint/plugin/nonLiteralFsPath: Path validated by resolvePath sandbox check
-      const stat = fs.statSync(fullPath);
-
-      if (stat.isDirectory()) {
-        this.collectFilesRecursively(fullPath, files);
+      if (entry.isSymbolicLink()) {
+        const target = this.followLink(fullPath);
+        if (target?.stat.isDirectory()) {
+          linkedDirectories.push({ fullPath, realPath: target.realPath });
+        } else if (target) {
+          files.push({ ...found, isRegularFile: target.stat.isFile() });
+        }
+      } else if (entry.isDirectory()) {
+        const child = { fullPath, realPath: path.join(realPath, entry.name) };
+        this.walkDirectory(child, visited, files, linkedDirectories);
       } else {
-        files.push(path.relative(this.basePath, fullPath));
+        files.push({ ...found, isRegularFile: entry.isFile() });
       }
+    }
+  }
+
+  /** Gives the target of a link, or undefined if it is missing, a cycle or outside. */
+  private followLink(link: string): { realPath: string; stat: fs.Stats } | undefined {
+    try {
+      const realPath = resolveRealPath(link);
+      if (!isWithin(this.realBasePath, realPath)) return undefined;
+      // biome-ignore lint/plugin/nonLiteralFsPath: The line above checks the target against the sandbox
+      return { realPath, stat: fs.statSync(realPath) };
+    } catch {
+      return undefined;
     }
   }
 
@@ -96,83 +162,39 @@ export class FilesystemGateway {
    * Finds files matching a glob pattern (simplified implementation).
    */
   findFilesByGlob(relativePath: string, pattern: string): string[] {
-    const resolvedPath = this.resolvePath(relativePath);
-    const files: string[] = [];
-
     // Convert glob pattern to regex for simple matching
     const regexPattern = pattern.replace(/\./g, '\\.').replace(/\*/g, '.*').replace(/\?/g, '.');
     // biome-ignore lint/plugin/nonLiteralRegExp: Glob pattern safely converted to regex for file matching
     const regex = new RegExp(regexPattern);
 
-    this.findFilesByPattern(resolvedPath, regex, files);
-
-    return files;
-  }
-
-  private findFilesByPattern(dir: string, regex: RegExp, files: string[]): void {
-    // biome-ignore lint/plugin/nonLiteralFsPath: Path validated by resolvePath sandbox check
-    if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
-      return;
-    }
-
-    // biome-ignore lint/plugin/nonLiteralFsPath: Path validated by resolvePath sandbox check
-    const entries = fs.readdirSync(dir);
-
-    for (const entry of entries) {
-      const fullPath = path.join(dir, entry);
-      // biome-ignore lint/plugin/nonLiteralFsPath: Path validated by resolvePath sandbox check
-      const stat = fs.statSync(fullPath);
-      const relativePath = path.relative(this.basePath, fullPath);
-
-      if (stat.isDirectory()) {
-        this.findFilesByPattern(fullPath, regex, files);
-      } else if (regex.test(relativePath)) {
-        files.push(relativePath);
-      }
-    }
+    return this.listAllFiles(relativePath).filter((file) => regex.test(file));
   }
 
   /**
    * Finds files containing text matching a regex pattern.
    */
   findFilesContaining(relativePath: string, pattern: string): string[] {
-    const resolvedPath = this.resolvePath(relativePath);
     // biome-ignore lint/plugin/nonLiteralRegExp: User-provided regex pattern for content search
     const regex = new RegExp(pattern);
     const files: string[] = [];
 
-    this.findMatchingFiles(resolvedPath, regex, files);
+    for (const file of this.walkFiles(relativePath)) {
+      const content = file.isRegularFile ? this.readIfPossible(file.fullPath) : undefined;
+      if (content !== undefined && regex.test(content)) {
+        files.push(file.relativePath);
+      }
+    }
 
     return files;
   }
 
-  private findMatchingFiles(dir: string, regex: RegExp, files: string[]): void {
-    // biome-ignore lint/plugin/nonLiteralFsPath: Path validated by resolvePath sandbox check
-    if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
-      return;
-    }
-
-    // biome-ignore lint/plugin/nonLiteralFsPath: Path validated by resolvePath sandbox check
-    const entries = fs.readdirSync(dir);
-
-    for (const entry of entries) {
-      const fullPath = path.join(dir, entry);
-      // biome-ignore lint/plugin/nonLiteralFsPath: Path validated by resolvePath sandbox check
-      const stat = fs.statSync(fullPath);
-
-      if (stat.isDirectory()) {
-        this.findMatchingFiles(fullPath, regex, files);
-      } else if (stat.isFile()) {
-        try {
-          // biome-ignore lint/plugin/nonLiteralFsPath: Path validated by resolvePath sandbox check
-          const content = fs.readFileSync(fullPath, 'utf-8');
-          if (regex.test(content)) {
-            files.push(path.relative(this.basePath, fullPath));
-          }
-        } catch {
-          // Skip files that can't be read as text
-        }
-      }
+  private readIfPossible(fullPath: string): string | undefined {
+    try {
+      // biome-ignore lint/plugin/nonLiteralFsPath: Only for files that walkFiles found, which skips links that lead outside
+      return fs.readFileSync(fullPath, 'utf-8');
+    } catch {
+      // Skip files that can't be read as text
+      return undefined;
     }
   }
 
@@ -188,7 +210,7 @@ export class FilesystemGateway {
     // biome-ignore lint/plugin/nonLiteralRegExp: User-provided regex pattern for content search
     const regex = new RegExp(pattern);
 
-    // biome-ignore lint/plugin/nonLiteralFsPath: resolveFile checks the whole file path against the sandbox
+    // biome-ignore lint/plugin/nonLiteralFsPath: resolveFile checks the file path and its links against the sandbox
     const content = fs.readFileSync(filePath, 'utf-8');
     const lines = content.split('\n');
     const matchingLines: Array<{ line_number: number; content: string }> = [];
@@ -210,7 +232,7 @@ export class FilesystemGateway {
    */
   read(relativePath: string, fileName: string): string {
     const filePath = this.resolveFile(relativePath, fileName);
-    // biome-ignore lint/plugin/nonLiteralFsPath: resolveFile checks the whole file path against the sandbox
+    // biome-ignore lint/plugin/nonLiteralFsPath: resolveFile checks the file path and its links against the sandbox
     return fs.readFileSync(filePath, 'utf-8');
   }
 
@@ -219,7 +241,7 @@ export class FilesystemGateway {
    */
   write(relativePath: string, fileName: string, content: string): void {
     const filePath = this.resolveFile(relativePath, fileName);
-    // biome-ignore lint/plugin/nonLiteralFsPath: resolveFile checks the whole file path against the sandbox
+    // biome-ignore lint/plugin/nonLiteralFsPath: resolveFile checks the file path and its links against the sandbox
     fs.writeFileSync(filePath, content, 'utf-8');
   }
 }
@@ -610,7 +632,7 @@ export class CreateDirectoryTool extends BaseTool {
     try {
       const relativePath = args.path as string;
       const resolvedPath = this.fs.resolvePath(relativePath);
-      // biome-ignore lint/plugin/nonLiteralFsPath: Path validated by resolvePath sandbox check
+      // biome-ignore lint/plugin/nonLiteralFsPath: resolvePath checks the path and its links against the sandbox
       fs.mkdirSync(resolvedPath, { recursive: true });
       return Ok(`Successfully created directory '${relativePath}'`);
     } catch (error: unknown) {
