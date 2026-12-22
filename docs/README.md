@@ -234,7 +234,7 @@ virtual timers after promises and streams drain. No elapsed real time decides a
 test result. Use completion signals for asynchronous work and event order for
 concurrency; use injected clocks/sleepers for deadline, jitter and Retry-After
 assertions. The installed consumer rejects real timer calls as well as network
-access. `src/llm/test-boundary.test.ts` verifies enforcement and a public API
+access. `src/llm/test-boundary_spec.ts` verifies enforcement and a public API
 failure on an unexpected destination.
 
 The current [decision map](../CONFORMANCE-3.0.0.md) and

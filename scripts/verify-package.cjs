@@ -664,7 +664,7 @@ async function main() {
   assert.ok(packed.files.some(({ path }) => path === 'dist/index.d.ts'));
   assert.deepEqual(
     packed.files.filter(({ path }) =>
-      /(^|\/)(src|node_modules|\.foundry|__tests__)(\/|$)|\.(test|spec)\./.test(path)
+      /(^|\/)(src|node_modules|\.foundry|__tests__)(\/|$)|[._](test|spec)\./.test(path)
     ),
     []
   );

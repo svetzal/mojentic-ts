@@ -10,12 +10,12 @@ import {
   IterationCompletedEvent,
   GoalAchievedEvent,
   GoalFailedEvent,
-} from '../simple-recursive-agent';
-import { LlmBroker } from '../../llm/broker';
-import { LlmGateway } from '../../llm/gateway';
-import { MessageRole } from '../../llm/models';
-import { LlmTool } from '../../llm/tools/tool';
-import { Ok, Err, GatewayError } from '../../error';
+} from './simple-recursive-agent';
+import { LlmBroker } from '../llm/broker';
+import { LlmGateway } from '../llm/gateway';
+import { MessageRole } from '../llm/models';
+import { LlmTool } from '../llm/tools/tool';
+import { Ok, Err, GatewayError } from '../error';
 
 // Mock gateway that returns predefined responses
 class MockGateway implements LlmGateway {

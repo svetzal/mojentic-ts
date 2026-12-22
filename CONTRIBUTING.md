@@ -186,7 +186,7 @@ async generate(
 
 ```
 mojentic-ts/
-├── src/                    # Source code
+├── src/                    # Source code, with each test beside its module as <module>_spec.ts
 │   ├── error.ts           # Error types and Result pattern
 │   ├── index.ts           # Main entry point
 │   └── llm/               # LLM module
@@ -196,7 +196,6 @@ mojentic-ts/
 │       ├── gateways/      # Gateway implementations
 │       └── tools/         # Tool implementations
 ├── examples/              # Example scripts
-├── __tests__/            # Test files (or *.test.ts alongside code)
 └── dist/                 # Compiled output (generated)
 ```
 

@@ -2,7 +2,7 @@
  * Tests for SharedWorkingMemory
  */
 
-import { SharedWorkingMemory } from '../shared-working-memory';
+import { SharedWorkingMemory } from './shared-working-memory';
 
 describe('SharedWorkingMemory', () => {
   describe('constructor', () => {

@@ -2,12 +2,12 @@
  * Tests for IterativeProblemSolver
  */
 
-import { IterativeProblemSolver } from '../iterative-problem-solver';
-import { LlmBroker } from '../../llm/broker';
-import { LlmGateway } from '../../llm/gateway';
-import { GatewayResponse, StreamChunk, MessageRole } from '../../llm/models';
-import { Result, Ok, Err } from '../../error';
-import { BaseTool, ToolArgs, ToolDescriptor, ToolResult } from '../../llm/tools/tool';
+import { IterativeProblemSolver } from './iterative-problem-solver';
+import { LlmBroker } from '../llm/broker';
+import { LlmGateway } from '../llm/gateway';
+import { GatewayResponse, StreamChunk, MessageRole } from '../llm/models';
+import { Result, Ok, Err } from '../error';
+import { BaseTool, ToolArgs, ToolDescriptor, ToolResult } from '../llm/tools/tool';
 
 // Mock gateway for testing
 class MockGateway implements LlmGateway {

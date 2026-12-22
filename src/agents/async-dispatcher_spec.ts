@@ -2,11 +2,11 @@
  * Tests for AsyncDispatcher
  */
 
-import { AsyncDispatcher } from '../async-dispatcher';
-import { Router } from '../router';
-import { BaseAsyncAgent } from '../base-async-agent';
-import { Event, TerminateEvent } from '../event';
-import { Result, Ok, Err } from '../../error';
+import { AsyncDispatcher } from './async-dispatcher';
+import { Router } from './router';
+import { BaseAsyncAgent } from './base-async-agent';
+import { Event, TerminateEvent } from './event';
+import { Result, Ok, Err } from '../error';
 
 // Test events
 interface TestEvent extends Event {

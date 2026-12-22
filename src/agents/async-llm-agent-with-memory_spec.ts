@@ -5,13 +5,13 @@
 import {
   AsyncLlmAgentWithMemory,
   AsyncLlmAgentWithMemoryConfig,
-} from '../async-llm-agent-with-memory';
-import { Event } from '../event';
-import { LlmBroker } from '../../llm/broker';
-import { LlmGateway } from '../../llm/gateway';
-import { GatewayResponse, StreamChunk } from '../../llm/models';
-import { SharedWorkingMemory } from '../../context';
-import { Result, Ok, isOk } from '../../error';
+} from './async-llm-agent-with-memory';
+import { Event } from './event';
+import { LlmBroker } from '../llm/broker';
+import { LlmGateway } from '../llm/gateway';
+import { GatewayResponse, StreamChunk } from '../llm/models';
+import { SharedWorkingMemory } from '../context';
+import { Result, Ok, isOk } from '../error';
 
 // Mock gateway for testing
 class MockGateway implements LlmGateway {

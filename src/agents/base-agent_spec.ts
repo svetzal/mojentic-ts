@@ -1,5 +1,5 @@
-import { BaseAgent } from '../base-agent';
-import { Event } from '../event';
+import { BaseAgent } from './base-agent';
+import { Event } from './event';
 
 interface TestEvent extends Event {
   data: string;

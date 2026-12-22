@@ -2,12 +2,12 @@
  * Tests for AsyncLlmAgent
  */
 
-import { AsyncLlmAgent } from '../async-llm-agent';
-import { Event } from '../event';
-import { LlmBroker } from '../../llm/broker';
-import { LlmGateway } from '../../llm/gateway';
-import { GatewayResponse, StreamChunk } from '../../llm/models';
-import { Result, Ok, isOk } from '../../error';
+import { AsyncLlmAgent } from './async-llm-agent';
+import { Event } from './event';
+import { LlmBroker } from '../llm/broker';
+import { LlmGateway } from '../llm/gateway';
+import { GatewayResponse, StreamChunk } from '../llm/models';
+import { Result, Ok, isOk } from '../error';
 
 // Mock gateway for testing
 class MockGateway implements LlmGateway {

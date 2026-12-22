@@ -43,7 +43,7 @@ Review these guidelines to understand the correct patterns, conventions, and bes
   and runs the shared contracts with network access and real timers forbidden.
 - Keep the same identifiable fixture/verifier set in source and installed-consumer
   checks. Report both identities; local conformance does not verify an external repository.
-- Tests are co-located with implementation files using `.test.ts` suffix
+- Tests are co-located with implementation files and named `<module>_spec.ts`
 - Use Jest for testing with `jest.mock()` for mocking
 - Use descriptive test names: `it('should return error when gateway fails')`
 - Separate test phases with a single blank line
@@ -246,7 +246,7 @@ npm run build            # Build TypeScript to dist/
 ### Running Tests
 ```bash
 npm test                 # All tests
-npm test -- broker.test  # Specific test file
+npm test -- broker_spec  # Specific test file
 npm run test:coverage    # With coverage report
 ```
 

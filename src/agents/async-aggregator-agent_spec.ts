@@ -2,9 +2,9 @@
  * Tests for AsyncAggregatorAgent
  */
 
-import { AsyncAggregatorAgent } from '../async-aggregator-agent';
-import { Event } from '../event';
-import { Result, Ok, isOk } from '../../error';
+import { AsyncAggregatorAgent } from './async-aggregator-agent';
+import { Event } from './event';
+import { Result, Ok, isOk } from '../error';
 
 // Test events
 interface TestEventA extends Event {

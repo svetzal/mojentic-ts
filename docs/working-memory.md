@@ -427,8 +427,8 @@ See `src/context/shared-working-memory.ts` and `src/agents/async-llm-agent-with-
 The library includes comprehensive tests for working memory:
 
 ```bash
-npm test -- shared-working-memory.test.ts
-npm test -- async-llm-agent-with-memory.test.ts
+npm test -- shared-working-memory_spec.ts
+npm test -- async-llm-agent-with-memory_spec.ts
 ```
 
 ## Related Patterns
