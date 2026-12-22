@@ -123,7 +123,7 @@ export class WebSearchTool extends BaseTool {
 
     let result = text;
     for (const [entity, char] of Object.entries(entities)) {
-      // biome-ignore lint/plugin/nonLiteralRegExp: Entity patterns are from controlled set
+      // biome-ignore lint/plugin/nonLiteralRegExp: The patterns are the fixed keys above, not input
       result = result.replace(new RegExp(entity, 'g'), char);
     }
 

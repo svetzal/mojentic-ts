@@ -6,6 +6,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import { mkdtemp, rm } from 'node:fs/promises';
+import { TimeoutError } from '../../error';
 import {
   FilesystemGateway,
   ListFilesTool,
@@ -379,6 +380,75 @@ describe('FilesystemGateway symbolic links', () => {
     it.each(searches)('should give nothing below a file in %s', (_name, search) => {
       expect(search('real/inside.txt/below')).toEqual([]);
     });
+  });
+});
+
+describe('FilesystemGateway pattern matching limits', () => {
+  let tempDir: string;
+  let gateway: FilesystemGateway;
+  // The number of steps doubles with each letter, so no computer finishes this match.
+  const endless = '^(a+)+$';
+  const timeout = {
+    ok: false,
+    error: new TimeoutError(
+      'Pattern matching took longer than 20 ms and was stopped. Use a simpler pattern.'
+    ),
+  };
+
+  beforeEach(() => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'file-manager-limits-'));
+    fs.writeFileSync(path.join(tempDir, 'long.txt'), `${'a'.repeat(60)}!`);
+    fs.writeFileSync(path.join(tempDir, 'a'.repeat(200)), '');
+    gateway = new FilesystemGateway(tempDir, { matchTimeoutMs: 20 });
+  });
+
+  afterEach(() => {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  it('should return an error when a line search passes the limit', async () => {
+    const tool = new FindLinesMatchingTool(gateway);
+
+    expect(await tool.run({ path: 'long.txt', pattern: endless })).toEqual(timeout);
+  });
+
+  it('should return an error when a content search passes the limit', async () => {
+    const tool = new FindFilesContainingTool(gateway);
+
+    expect(await tool.run({ path: '.', pattern: endless })).toEqual(timeout);
+  });
+
+  it('should return an error when a glob search passes the limit', async () => {
+    const tool = new FindFilesByGlobTool(gateway);
+
+    expect(await tool.run({ path: '.', pattern: `${'*a'.repeat(25)}b` })).toEqual(timeout);
+  });
+
+  it('should return an error for an invalid pattern', async () => {
+    const result = await new FindFilesContainingTool(gateway).run({ path: '.', pattern: '(' });
+
+    expect(result).toEqual({ ok: false, error: expect.any(SyntaxError) });
+  });
+
+  it('should refuse a limit that is not a positive whole number', () => {
+    expect(() => new FilesystemGateway(tempDir, { matchTimeoutMs: 0 })).toThrow(RangeError);
+  });
+
+  it('should treat regular expression syntax in a glob as plain text', () => {
+    const defaults = new FilesystemGateway(tempDir);
+    fs.writeFileSync(path.join(tempDir, 'a+(b)[c].txt'), '');
+
+    expect(defaults.findFilesByGlob('.', 'a+(b)[c].*')).toEqual(['a+(b)[c].txt']);
+  });
+
+  it('should find matches in more text than one batch holds', () => {
+    const defaults = new FilesystemGateway(tempDir);
+    const filler = 'x'.repeat(700_000);
+    for (const name of ['one', 'two', 'three']) {
+      fs.writeFileSync(path.join(tempDir, name), `${filler}needle`);
+    }
+
+    expect(defaults.findFilesContaining('.', 'needle').sort()).toEqual(['one', 'three', 'two']);
   });
 });
 

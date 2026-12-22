@@ -75,7 +75,7 @@ export class CurrentDatetimeTool extends BaseTool {
 
     let result = format;
     for (const [code, value] of Object.entries(replacements)) {
-      // biome-ignore lint/plugin/nonLiteralRegExp: Format codes are from controlled set
+      // biome-ignore lint/plugin/nonLiteralRegExp: The patterns are the fixed codes above. The format from the model is only the text
       result = result.replace(new RegExp(code, 'g'), value);
     }
 

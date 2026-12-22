@@ -3,13 +3,35 @@ import * as path from 'node:path';
 import { BaseTool } from './tool';
 import { type Result, Ok, Err } from '../../error';
 import type { ToolArgs, ToolResult, ToolDescriptor } from './tool';
+import { globToRegexSource } from './glob-pattern';
 import { isWithin, resolveRealPath } from './sandbox-path';
+import { assertTimeLimit, TimeLimitedMatcher } from './time-limited-matcher';
+
+const DEFAULT_MATCH_TIMEOUT_MS = 1000;
+
+/** The amount of text that a content search matches in one step, in characters. */
+const SEARCH_BATCH_LENGTH = 1_000_000;
+
+/** Options of a {@link FilesystemGateway}. */
+export interface FilesystemGatewayOptions {
+  /**
+   * The longest time that one search can spend on pattern matching, in milliseconds. A
+   * search that takes longer throws a `TimeoutError`. A positive whole number, 1000 if absent.
+   */
+  readonly matchTimeoutMs?: number;
+}
 
 /** A file that a recursive walk found. */
 interface FoundFile {
   readonly fullPath: string;
   readonly relativePath: string;
   readonly isRegularFile: boolean;
+}
+
+/** The text of a file that a content search reads. */
+interface FileContent {
+  readonly relativePath: string;
+  readonly content: string;
 }
 
 /** A directory to walk, with the location that it leads to. */
@@ -26,6 +48,9 @@ interface WalkDirectory {
  * The recursive methods skip links that lead outside, lead nowhere or form a cycle, and
  * visit each directory once.
  *
+ * Patterns can come from a model, so each search has a time limit for its matching. See
+ * {@link FilesystemGatewayOptions.matchTimeoutMs}.
+ *
  * Limits: the check and the use of a path are separate steps. Another process that can
  * change the sandbox can replace a file or directory with a link between them. A hard link
  * to an outside file looks like any other file. Where untrusted processes share the
@@ -33,8 +58,14 @@ interface WalkDirectory {
  */
 export class FilesystemGateway {
   private readonly realBasePath: string;
+  private readonly matchTimeoutMs: number;
 
-  constructor(private basePath: string) {
+  constructor(
+    private basePath: string,
+    options: FilesystemGatewayOptions = {}
+  ) {
+    this.matchTimeoutMs = options.matchTimeoutMs ?? DEFAULT_MATCH_TIMEOUT_MS;
+    assertTimeLimit(this.matchTimeoutMs);
     // biome-ignore lint/plugin/nonLiteralFsPath: The application chooses the base path, not the model
     if (!fs.existsSync(basePath) || !fs.statSync(basePath).isDirectory()) {
       throw new Error(`Base path ${basePath} is not a directory`);
@@ -159,33 +190,63 @@ export class FilesystemGateway {
   }
 
   /**
-   * Finds files matching a glob pattern (simplified implementation).
+   * Finds files whose path matches a glob pattern (simplified implementation).
+   *
+   * `*` stands for any text and `?` for one character. Every other character stands for
+   * itself. The pattern can match a part of the path.
+   *
+   * @throws {TimeoutError} If the matching passes the time limit
    */
   findFilesByGlob(relativePath: string, pattern: string): string[] {
-    // Convert glob pattern to regex for simple matching
-    const regexPattern = pattern.replace(/\./g, '\\.').replace(/\*/g, '.*').replace(/\?/g, '.');
-    // biome-ignore lint/plugin/nonLiteralRegExp: Glob pattern safely converted to regex for file matching
-    const regex = new RegExp(regexPattern);
+    const matcher = this.matcherFor(globToRegexSource(pattern));
+    const files = this.listAllFiles(relativePath);
+    const matches = matcher.test(files);
 
-    return this.listAllFiles(relativePath).filter((file) => regex.test(file));
+    return files.filter((_file, index) => matches[index]);
+  }
+
+  private matcherFor(pattern: string): TimeLimitedMatcher {
+    return new TimeLimitedMatcher(pattern, this.matchTimeoutMs);
   }
 
   /**
    * Finds files containing text matching a regex pattern.
+   *
+   * @throws {TimeoutError} If the matching passes the time limit
    */
   findFilesContaining(relativePath: string, pattern: string): string[] {
-    // biome-ignore lint/plugin/nonLiteralRegExp: User-provided regex pattern for content search
-    const regex = new RegExp(pattern);
-    const files: string[] = [];
+    const matcher = this.matcherFor(pattern);
+    const found: string[] = [];
+
+    for (const batch of this.readInBatches(relativePath)) {
+      const matches = matcher.test(batch.map((file) => file.content));
+      batch.forEach((file, index) => {
+        if (matches[index]) found.push(file.relativePath);
+      });
+    }
+
+    return found;
+  }
+
+  /** Reads files in groups: one step for each small file is slow, and all at once is large. */
+  private *readInBatches(relativePath: string): Generator<FileContent[]> {
+    let batch: FileContent[] = [];
+    let length = 0;
 
     for (const file of this.walkFiles(relativePath)) {
       const content = file.isRegularFile ? this.readIfPossible(file.fullPath) : undefined;
-      if (content !== undefined && regex.test(content)) {
-        files.push(file.relativePath);
+      if (content === undefined) continue;
+
+      batch.push({ relativePath: file.relativePath, content });
+      length += content.length;
+      if (length >= SEARCH_BATCH_LENGTH) {
+        yield batch;
+        batch = [];
+        length = 0;
       }
     }
 
-    return files;
+    yield batch;
   }
 
   private readIfPossible(fullPath: string): string | undefined {
@@ -200,6 +261,8 @@ export class FilesystemGateway {
 
   /**
    * Finds all lines in a file matching a regex pattern.
+   *
+   * @throws {TimeoutError} If the matching passes the time limit
    */
   findLinesMatching(
     relativePath: string,
@@ -207,24 +270,15 @@ export class FilesystemGateway {
     pattern: string
   ): Array<{ line_number: number; content: string }> {
     const filePath = this.resolveFile(relativePath, fileName);
-    // biome-ignore lint/plugin/nonLiteralRegExp: User-provided regex pattern for content search
-    const regex = new RegExp(pattern);
+    const matcher = this.matcherFor(pattern);
 
     // biome-ignore lint/plugin/nonLiteralFsPath: resolveFile checks the file path and its links against the sandbox
-    const content = fs.readFileSync(filePath, 'utf-8');
-    const lines = content.split('\n');
-    const matchingLines: Array<{ line_number: number; content: string }> = [];
+    const lines = fs.readFileSync(filePath, 'utf-8').split('\n');
+    const matches = matcher.test(lines);
 
-    lines.forEach((line: string, index: number) => {
-      if (regex.test(line)) {
-        matchingLines.push({
-          line_number: index + 1,
-          content: line,
-        });
-      }
-    });
-
-    return matchingLines;
+    return lines
+      .map((content, index) => ({ line_number: index + 1, content }))
+      .filter((_line, index) => matches[index]);
   }
 
   /**

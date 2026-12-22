@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `listAllFiles`, `findFilesByGlob` and `findFilesContaining` skip links that lead outside,
   lead nowhere or form a cycle. They visit each directory once, so files in a linked
   directory are no longer listed a second time.
+- Each pattern search of `FilesystemGateway` has a time limit for its matching. A search
+  that passes it fails with a `TimeoutError`, which the tools return. The default is 1000 ms.
+  Set `matchTimeoutMs` in the new second constructor argument to change it.
+- `findFilesByGlob` gives a special meaning to `*` and `?` only. Regular expression syntax
+  in a glob, such as `|` or `[ab]`, now stands for itself.
 - `SharedWorkingMemory` keeps a `__proto__` key as plain data at every level. Such a key in
   model output could replace the prototype of the memory object.
 
